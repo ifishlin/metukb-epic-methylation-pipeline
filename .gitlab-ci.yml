@@ -1,0 +1,13 @@
+stages:
+  - check
+
+syntax_check:
+  stage: check
+  image: rocker/r-ver:latest
+  script:
+    - Rscript -e 'files <- list.files("R", pattern = "[.]R$", full.names = TRUE); invisible(lapply(files, parse))'
+    - bash -n R/run_pipeline_resume.sh
+    - bash -n R/run_pipeline_resume_v13.sh
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
