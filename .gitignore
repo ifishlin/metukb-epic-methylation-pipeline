@@ -1,0 +1,30 @@
+.DS_Store
+**/.DS_Store
+
+# Local data and generated outputs.
+# Keep the folder structure and folder README files in git, but do not upload data/results.
+01_raw/**
+02_reference/**
+03_derived/**
+04_results/**
+!01_raw/
+!02_reference/
+!03_derived/
+!04_results/
+!01_raw/README.md
+!02_reference/README.md
+!03_derived/README.md
+!04_results/README.md
+
+# Runtime logs
+*.log
+R/logs_pipeline/
+
+# R session files
+.Rhistory
+.RData
+.Ruserdata
+
+# Local caches
+.Rproj.user/
+*.Rproj
