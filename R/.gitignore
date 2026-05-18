@@ -1,0 +1,8 @@
+.DS_Store
+logs_pipeline/
+*.log
+.Rhistory
+.RData
+.Ruserdata
+.Rproj.user/
+*.Rproj
