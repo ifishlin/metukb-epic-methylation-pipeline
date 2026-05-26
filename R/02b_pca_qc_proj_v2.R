@@ -29,7 +29,7 @@ source(file.path(script_dir, "00_project_paths_config_v5.R"))
 ## Inputs
 ##   1. m_mat_filtered_pid.rds
 ##   2. phenotype.tsv
-##   3. SeqID_patient_map.csv
+##   3. SeqID_patient_map.tsv
 ## Outputs
 ##   1. PCA score tables
 ##   2. explained variance tables
@@ -112,17 +112,40 @@ make_axis_label <- function(pc_name, var_df) {
 }
 
 read_sample_map <- function(file) {
-  mp <- fread(file, header = FALSE, data.table = FALSE)
-  if (ncol(mp) < 4) {
-    stop("sample_map_file must have at least 4 columns.", call. = FALSE)
+  mp <- fread(file, header = TRUE, data.table = FALSE)
+
+  required_cols <- c("raw_sample_id", "sample_id", "sentrix_id", "sentrix_position")
+  if (!all(required_cols %in% colnames(mp))) {
+    mp <- fread(file, header = FALSE, data.table = FALSE)
+    if (ncol(mp) < 4) {
+      stop("sample_map_file must have at least 4 columns.", call. = FALSE)
+    }
+    colnames(mp)[1:4] <- required_cols
   }
-  colnames(mp)[1:4] <- c("sample_id_raw", "sample_id_final", "sentrix_id", "position")
-  mp$key <- paste0(mp$sentrix_id, "_", mp$position)
+
+  miss <- setdiff(required_cols, colnames(mp))
+  if (length(miss) > 0) {
+    stop(sprintf("sample_map_file is missing required columns: %s", paste(miss, collapse = ", ")),
+         call. = FALSE)
+  }
+
+  mp$key <- paste0(mp$sentrix_id, "_", mp$sentrix_position)
+  if (anyDuplicated(mp$sample_id)) {
+    dup <- unique(mp$sample_id[duplicated(mp$sample_id)])
+    stop(sprintf("sample_map_file has duplicated sample_id values: %s", paste(dup, collapse = ", ")),
+         call. = FALSE)
+  }
+  if (anyDuplicated(mp$key)) {
+    dup <- unique(mp$key[duplicated(mp$key)])
+    stop(sprintf("sample_map_file has duplicated Sentrix keys: %s", paste(dup, collapse = ", ")),
+         call. = FALSE)
+  }
+
   mp
 }
 
 build_tech_metadata <- function(sample_map) {
-  tech <- unique(sample_map[, c("sample_id_final", "sentrix_id", "position")])
+  tech <- unique(sample_map[, c("sample_id", "sentrix_id", "sentrix_position")])
   colnames(tech) <- c("sample_id", "chip", "position")
   tech
 }

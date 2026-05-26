@@ -42,7 +42,11 @@ invisible(lapply(dirs, function(d) dir.create(d, recursive = TRUE, showWarnings 
 ## -----------------------------
 files <- list(
   phenotype_file       = file.path(dirs$metadata_dir, "phenotype.tsv"),
-  sample_map_file      = file.path(dirs$reference_dir, "SeqID_patient_map.csv"),
+  sample_map_file      = {
+    standard_sample_map <- file.path(dirs$metadata_dir, "SeqID_patient_map.tsv")
+    fallback_sample_map <- file.path(dirs$metadata_dir, "SeqID_patient_map.csv")
+    if (file.exists(standard_sample_map)) standard_sample_map else fallback_sample_map
+  },
   pbmc_reference_file  = file.path(dirs$reference_dir, "pbmc_5cell_reference_from_GSE35069.rds"),
 
   probe_bead_qc_file   = file.path(dirs$bead_qc_dir, "qc_summary_low_bead_by_probe.tsv"),

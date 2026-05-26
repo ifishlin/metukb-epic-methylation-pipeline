@@ -15,22 +15,30 @@ R/             R scripts, runner scripts, and pipeline logs
 ## Main Inputs
 
 - `01_raw/metadata/phenotype.tsv`
-- `01_raw/metadata/SeqID_patient_map.csv`
+- `01_raw/metadata/SeqID_patient_map.tsv`
 - `01_raw/idat/` if raw IDAT files are available locally
+
+`SeqID_patient_map.tsv` standard columns:
+
+```text
+raw_sample_id    sample_id    sentrix_id    sentrix_position
+```
+
+The `sample_id` column must match `phenotype.tsv`.
 
 ## Main Pipeline
 
 Run from the project root:
 
 ```bash
-bash R/run_pipeline_resume_v13.sh
+bash R/run_pipeline_resume_v14.sh
 ```
 
 By default, the runner skips steps whose expected output files already exist.
 To force every step to run again:
 
 ```bash
-bash R/run_pipeline_resume_v13.sh --no-resume
+bash R/run_pipeline_resume_v14.sh --no-resume
 ```
 
 Pipeline logs are written to:
@@ -49,8 +57,8 @@ R/logs_pipeline/
 03_build_pbmc_reference_proj_v8.R
 04_build_fractions_proj_v5.R
 04a_plot_pre04_qc_reference_fractions_v2.R
-05_run_dmp_main_and_sensitivity_v10.R
-06_plot_dmp_main_v11.R
+05_run_dmp_main_and_sensitivity_v11.R
+06_plot_dmp_main_v12.R
 07_run_dmp_exploratory_v2.R
 08_plot_dmp_exploratory.R
 ```
@@ -67,5 +75,5 @@ R/logs_pipeline/
 ## Notes
 
 - Edit the project path only in `R/00_project_paths_config_v5.R`.
-- Keep old versioned scripts until results are fully locked.
-- Use `run_pipeline_resume_v13.sh` as the current main runner.
+- Older superseded scripts are kept in `R/archive/`.
+- Use `run_pipeline_resume_v14.sh` as the current main runner.

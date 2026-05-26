@@ -120,6 +120,49 @@ require_cols <- function(df, cols, label) {
   }
 }
 
+read_sample_map <- function(file) {
+  ext <- tolower(tools::file_ext(file))
+  sep <- if (ext == "csv") "," else "\t"
+  sample_map <- read.table(
+    file,
+    header = TRUE,
+    sep = sep,
+    stringsAsFactors = FALSE,
+    check.names = FALSE
+  )
+
+  required_cols <- c("raw_sample_id", "sample_id", "sentrix_id", "sentrix_position")
+  if (!all(required_cols %in% colnames(sample_map))) {
+    sample_map <- read.table(
+      file,
+      header = FALSE,
+      sep = "",
+      stringsAsFactors = FALSE,
+      check.names = FALSE
+    )
+    if (ncol(sample_map) < 4) {
+      stop("sample_map_file must have at least 4 columns.", call. = FALSE)
+    }
+    colnames(sample_map)[1:4] <- required_cols
+  }
+
+  require_cols(sample_map, required_cols, "sample_map_file")
+  sample_map$sentrix_key <- paste0(sample_map$sentrix_id, "_", sample_map$sentrix_position)
+
+  if (anyDuplicated(sample_map$sample_id)) {
+    dup <- unique(sample_map$sample_id[duplicated(sample_map$sample_id)])
+    stop(sprintf("sample_map_file has duplicated sample_id values: %s", paste(dup, collapse = ", ")),
+         call. = FALSE)
+  }
+  if (anyDuplicated(sample_map$sentrix_key)) {
+    dup <- unique(sample_map$sentrix_key[duplicated(sample_map$sentrix_key)])
+    stop(sprintf("sample_map_file has duplicated Sentrix keys: %s", paste(dup, collapse = ", ")),
+         call. = FALSE)
+  }
+
+  sample_map
+}
+
 ## =========================
 ## 2. Check inputs
 ## =========================
@@ -278,15 +321,10 @@ m_mat    <- getM(GMset_filt)
 ## =========================
 ## 13. Rename columns to final sample names
 ## =========================
-mapping <- read.table(params$sample_map_file, header = FALSE, stringsAsFactors = FALSE)
-if (ncol(mapping) < 4) {
-  stop("sample_map_file must have at least 4 columns.", call. = FALSE)
-}
-colnames(mapping)[1:4] <- c("sample_id", "new_name", "sentrix_id", "position")
-mapping$key <- paste0(mapping$sentrix_id, "_", mapping$position)
+mapping <- read_sample_map(params$sample_map_file)
 
 old_colnames <- colnames(m_mat)
-new_colnames <- mapping$new_name[match(old_colnames, mapping$key)]
+new_colnames <- mapping$sample_id[match(old_colnames, mapping$sentrix_key)]
 
 if (anyNA(new_colnames)) {
   bad <- old_colnames[is.na(new_colnames)]
