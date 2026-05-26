@@ -18,7 +18,7 @@ get_script_dir <- function() {
   normalizePath(getwd(), winslash = "/", mustWork = FALSE)
 }
 
-project_root <- normalizePath(file.path(get_script_dir(), ".."), winslash = "/", mustWork = FALSE)
+project_root <- normalizePath(file.path(get_script_dir(), "..", ".."), winslash = "/", mustWork = FALSE)
 
 args <- commandArgs(trailingOnly = TRUE)
 get_arg <- function(flag, default = NULL) {

@@ -20,8 +20,8 @@ get_script_dir <- function() {
 }
 
 script_dir <- get_script_dir()
-source(file.path(script_dir, "00_project_paths_config_v5.R"))
-source(file.path(script_dir, "utils_model_generation.R"))
+source(file.path(script_dir, "00_project_config.R"))
+source(file.path(script_dir, "lib", "utils_model_generation.R"))
 
 ## =========================================================
 ## Run config-generated DMP candidate main models
@@ -1240,6 +1240,16 @@ plot_manifest <- data.frame(
   ),
   stringsAsFactors = FALSE
 )
+
+plot_manifest$exists <- file.exists(file.path(params$main_outdir, plot_manifest$file))
+optional_missing_outputs <- plot_manifest[!plot_manifest$exists, , drop = FALSE]
+if (nrow(optional_missing_outputs) > 0) {
+  write_tsv(
+    optional_missing_outputs,
+    file.path(main_dirs$tables, "optional_missing_outputs.tsv")
+  )
+}
+plot_manifest <- plot_manifest[plot_manifest$exists, c("file", "use_for"), drop = FALSE]
 write_tsv(plot_manifest, file.path(params$main_outdir, "plot_manifest.tsv"))
 
 writeLines(

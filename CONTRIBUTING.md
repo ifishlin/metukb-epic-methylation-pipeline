@@ -18,6 +18,6 @@ This repository is maintained as an internal research analysis project.
 
 ## Pipeline Changes
 
-- Keep `R/00_project_paths_config_v5.R` as the single place for project path configuration.
+- Keep `R/00_project_config.R` as the single place for project path configuration.
 - Prefer adding new versioned scripts only when the analysis behavior changes meaningfully.
 - Update `README.md` and `CHANGELOG.md` when pipeline entry points or major outputs change.

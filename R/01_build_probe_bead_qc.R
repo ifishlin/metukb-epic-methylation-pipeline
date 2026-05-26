@@ -19,7 +19,7 @@ get_script_dir <- function() {
 }
 
 script_dir <- get_script_dir()
-source(file.path(script_dir, "00_project_paths_config_v5.R"))
+source(file.path(script_dir, "00_project_config.R"))
 
 ## =========================================================
 ## Clean bead-count QC builder for EPIC / Illumina methylation array

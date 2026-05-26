@@ -21,21 +21,39 @@ The runner skips completed steps when expected outputs already exist. Use `--no-
 ## Script Order
 
 ```text
-00_project_paths_config_v5.R
-01_build_probe_bead_qc_proj_v4.R
-02_prepare_m_m_and_beta_proj_v4.R
-02b_pca_qc_proj_v2.R
-03_build_pbmc_reference_proj_v8.R
-04_build_fractions_proj_v5.R
-04a_plot_pre04_qc_reference_fractions_v2.R
-05_run_dmp_main_and_sensitivity_v12.R
-06_plot_dmp_main_v12.R
-07_run_dmp_exploratory_v2.R
-08_plot_dmp_exploratory.R
+00_project_config.R
+01_build_probe_bead_qc.R
+02_prepare_methylation_matrices.R
+03_run_pca_qc.R
+04_build_pbmc_reference.R
+05_estimate_pbmc_fractions.R
+06_plot_pre_dmp_qc_reference_fractions.R
+07_run_dmp_main_models.R
+08_plot_dmp_main_models.R
+09_run_dmp_exploratory_models.R
+10_plot_dmp_exploratory_models.R
 ```
 
 Data and results are kept outside this code repository.
 
 Older superseded scripts are kept in `archive/`.
+
+## PBMC Reference
+
+`04_build_pbmc_reference.R` builds the PBMC reference from `GSE35069`.
+It compares `all_cpgs` and `autosome_only` candidate references at top 50, 100,
+and 200 markers per direction. The workflow default is `autosome_only`, and the
+current selected candidate is `autosome_only_top50`.
+
+`05_estimate_pbmc_fractions.R` estimates fractions with the selected reference
+using `EpiDISH::epidish(method = "RPC")`. The pipeline compares reference
+candidates, not multiple deconvolution methods.
+
+## Support Scripts
+
+Non-step R files are kept out of the top-level script order:
+
+- `lib/utils_model_generation.R`: shared helpers for config-driven feature and model generation.
+- `tools/generate_main_model_registry_from_config.R`: manual preview tool for checking expanded main models from `config/analysis_config.yml`.
 
 Note: this repository was also used to test Codex review setup.
