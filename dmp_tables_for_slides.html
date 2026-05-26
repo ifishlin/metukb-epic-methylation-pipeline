@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>DMP Tables for Slides</title>
+  <style>
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      margin: 32px;
+      color: #111;
+      background: #fff;
+    }
+    h1 {
+      font-size: 22px;
+      margin: 0 0 20px;
+    }
+    h2 {
+      font-size: 18px;
+      margin: 28px 0 10px;
+    }
+    table {
+      border-collapse: collapse;
+      width: 980px;
+      margin-bottom: 24px;
+      font-size: 14px;
+    }
+    th, td {
+      border: 1px solid #555;
+      padding: 7px 9px;
+      vertical-align: middle;
+    }
+    th {
+      background: #e9edf5;
+      font-weight: 700;
+      text-align: left;
+    }
+    td.num {
+      text-align: right;
+    }
+    .note {
+      width: 980px;
+      font-size: 14px;
+      line-height: 1.45;
+      margin-top: -10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>DMP Tables for Slides</h1>
+
+  <h2>Slide 2 | Main Candidate Model Design</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>Type</th>
+        <th>Definition</th>
+        <th>Distribution</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>age_cat_70_80</td>
+        <td>Categorical</td>
+        <td>age_op categorized as &lt;70, 70-80, &gt;80</td>
+        <td>other: 8 / 7 / 4; endo: 6 / 12 / 1</td>
+      </tr>
+      <tr>
+        <td>wbc_cat_10</td>
+        <td>Categorical</td>
+        <td>wbc categorized as &lt;10 and &gt;=10</td>
+        <td>other: 14 / 5; endo: 16 / 3</td>
+      </tr>
+      <tr>
+        <td>staphylococcus_related</td>
+        <td>Aggregated binary</td>
+        <td>yes if s_aureus == 1 or coagulase_neg_staph == 1</td>
+        <td>other: no 10, yes 9; endo: no 13, yes 6; total yes: 15</td>
+      </tr>
+      <tr>
+        <td>pathogen_merged_group</td>
+        <td>Aggregated categorical</td>
+        <td>staphylococcus_related first; otherwise non_staphylococcus_related if streptococcus or enterococcus is present; otherwise none_or_not_recorded</td>
+        <td>other: none 1, non-staph 9, staph 9; endo: none 9, non-staph 4, staph 6</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="note">
+    Formula framework: M-value_CpG ~ group + sex + derived feature(s) + CD4T + CD8T + NK + Bcell.
+  </div>
+
+  <h2>Slide 3 | Main Model Results</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Main model</th>
+        <th>FDR &lt; 0.05 DMPs</th>
+        <th>P &lt; 1e-5 CpGs</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>main_numeric_age</td><td class="num">0</td><td class="num">40</td></tr>
+      <tr><td>main_age_cat_70_80</td><td class="num">0</td><td class="num">38</td></tr>
+      <tr><td>main_age_cat_70_80_wbc_cat_10</td><td class="num">0</td><td class="num">42</td></tr>
+      <tr><td>main_age_cat_70_80_staphylococcus_related</td><td class="num">0</td><td class="num">33</td></tr>
+      <tr><td>main_age_cat_70_80_pathogen_merged_group</td><td class="num">0</td><td class="num">18</td></tr>
+      <tr><td>main_age_cat_70_80_wbc_cat_10_staphylococcus_related</td><td class="num">0</td><td class="num">34</td></tr>
+      <tr><td>main_age_cat_70_80_wbc_cat_10_pathogen_merged_group</td><td class="num">0</td><td class="num">18</td></tr>
+    </tbody>
+  </table>
+  <div class="note">Main models: No FDR-significant DMPs were identified.</div>
+
+  <h2>Slide 4 | Exploratory Model Results</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Exploratory model</th>
+        <th>FDR &lt; 0.05 DMPs</th>
+        <th>P &lt; 1e-5 CpGs</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>prosthetic_valve</td><td class="num">0</td><td class="num">24</td></tr>
+      <tr><td>wbc</td><td class="num">33</td><td class="num">70</td></tr>
+      <tr><td>log_wbc</td><td class="num">0</td><td class="num">11</td></tr>
+      <tr><td>streptococcus</td><td class="num">0</td><td class="num">5</td></tr>
+      <tr><td>s_aureus</td><td class="num">0</td><td class="num">3</td></tr>
+      <tr><td>coagulase_neg_staph</td><td class="num">0</td><td class="num">6</td></tr>
+      <tr><td>enterococcus</td><td class="num">0</td><td class="num">5</td></tr>
+      <tr><td>sex</td><td class="num">14,738</td><td class="num">10,049</td></tr>
+      <tr><td>age_op</td><td class="num">500</td><td class="num">215</td></tr>
+    </tbody>
+  </table>
+  <div class="note">Exploratory models: FDR-significant signals were observed for sex, age_op, and wbc.</div>
+</body>
+</html>
