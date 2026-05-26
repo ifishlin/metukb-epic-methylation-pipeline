@@ -21,6 +21,7 @@ get_script_dir <- function() {
 
 script_dir <- get_script_dir()
 source(file.path(script_dir, "00_project_config.R"))
+source(file.path(script_dir, "lib", "utils_config.R"))
 source(file.path(script_dir, "lib", "utils_model_generation.R"))
 
 ## =========================================================
@@ -94,8 +95,28 @@ analysis_config <- read_analysis_config(params$analysis_config_file)
 if (!isTRUE(analysis_config$main_models$generation$enabled)) {
   stop("main_models.generation.enabled must be true for this config-driven script.", call. = FALSE)
 }
+params$pheno_sample_col <- cfg_get(analysis_config, c("metadata", "sample_id_col"), params$pheno_sample_col)
+params$group_col <- cfg_get(analysis_config, c("main_models", "generation", "exposure"), params$group_col)
+params$sex_col <- cfg_get(analysis_config, c("features", "sex", "source_column"), params$sex_col)
+params$age_col <- cfg_get(analysis_config, c("features", "age_op", "source_column"), params$age_col)
+params$group_levels <- cfg_vec(analysis_config, c("features", "group", "levels"), params$group_levels)
+params$group_labels <- cfg_vec(analysis_config, c("features", "group", "labels"), params$group_labels)
+params$sex_levels <- cfg_vec(analysis_config, c("features", "sex", "levels"), params$sex_levels)
+params$prosthetic_levels <- cfg_vec(analysis_config, c("features", "prosthetic_valve", "levels"), params$prosthetic_levels)
+params$prosthetic_labels <- cfg_vec(analysis_config, c("features", "prosthetic_valve", "labels"), params$prosthetic_labels)
 params$formal_coef_name <- analysis_config$main_models$generation$coefficient
 params$fraction_cols <- unlist(analysis_config$fractions$covariates, use.names = FALSE)
+params$top_n_save <- cfg_get(analysis_config, c("dmp", "top_n_save"), params$top_n_save)
+params$top_hit_p_cutoff <- cfg_get(analysis_config, c("dmp", "top_hit_p_cutoff"), params$top_hit_p_cutoff)
+params$enrichment_fallback_top_n <- cfg_get(analysis_config, c("dmp", "enrichment_fallback_top_n"), params$enrichment_fallback_top_n)
+params$candidate_region_p <- cfg_get(analysis_config, c("candidate_regions", "p_cutoff"), params$candidate_region_p)
+params$candidate_region_gap <- cfg_get(analysis_config, c("candidate_regions", "max_gap"), params$candidate_region_gap)
+params$candidate_region_min_cpg <- cfg_get(analysis_config, c("candidate_regions", "min_cpg"), params$candidate_region_min_cpg)
+params$dmr_lambda <- cfg_get(analysis_config, c("dmr", "lambda"), params$dmr_lambda)
+params$dmr_C <- cfg_get(analysis_config, c("dmr", "C"), params$dmr_C)
+params$dmr_min_cpgs <- cfg_get(analysis_config, c("dmr", "min_cpgs"), params$dmr_min_cpgs)
+params$dmr_genome <- cfg_get(analysis_config, c("dmr", "genome"), params$dmr_genome)
+params$dmr_epicv2_filter <- cfg_get(analysis_config, c("dmr", "epicv2_filter"), params$dmr_epicv2_filter)
 
 dir.create(params$main_outdir, recursive = TRUE, showWarnings = FALSE)
 

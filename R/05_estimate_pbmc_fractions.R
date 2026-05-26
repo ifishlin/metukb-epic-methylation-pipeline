@@ -20,6 +20,7 @@ get_script_dir <- function() {
 
 script_dir <- get_script_dir()
 source(file.path(script_dir, "00_project_config.R"))
+source(file.path(script_dir, "lib", "utils_config.R"))
 
 ## =========================================================
 ## Clean PBMC fraction estimation script
@@ -43,6 +44,11 @@ params <- list(
   collapse_target_prefix = TRUE,
   expected_celltypes = c("CD4T", "CD8T", "NK", "Bcell", "Mono")
 )
+
+analysis_config <- read_analysis_config(file.path(project_root, "config", "analysis_config.yml"))
+params$method <- cfg_get(analysis_config, c("pbmc_fractions", "method"), params$method)
+params$collapse_target_prefix <- cfg_get(analysis_config, c("pbmc_fractions", "collapse_target_prefix"), params$collapse_target_prefix)
+params$expected_celltypes <- cfg_vec(analysis_config, c("pbmc_fractions", "expected_celltypes"), params$expected_celltypes)
 
 if (!dir.exists(params$output_dir)) {
   dir.create(params$output_dir, recursive = TRUE)

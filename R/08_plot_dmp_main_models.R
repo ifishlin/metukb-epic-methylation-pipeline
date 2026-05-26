@@ -283,21 +283,6 @@ get_first_existing_col <- function(df, candidates) {
   hit[1]
 }
 
-pick_enrichment_score_col <- function(df) {
-  if ("FDR" %in% colnames(df)) {
-    fdr <- suppressWarnings(as.numeric(df$FDR))
-    usable_fdr <- is.finite(fdr) & !is.na(fdr)
-    if (any(usable_fdr) && length(unique(fdr[usable_fdr])) > 1L) {
-      return("FDR")
-    }
-  }
-
-  candidates <- c("P.DE", "adj.P.Val", "PValue", "pvalue", "p_value")
-  hit <- intersect(candidates, colnames(df))
-  if (length(hit) == 0) return(NULL)
-  hit[1]
-}
-
 pick_enrichment_term_col <- function(df) {
   candidates <- c("TERM", "Description", "Term", "term", "ID")
   hit <- intersect(candidates, colnames(df))

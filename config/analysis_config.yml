@@ -1,5 +1,4 @@
-# Draft analysis configuration for future modularization.
-# Current R scripts do not read this file yet.
+# Analysis configuration for modular pipeline steps.
 
 metadata:
   phenotype_file: 01_raw/metadata/phenotype.tsv
@@ -188,6 +187,31 @@ pca_qc:
     - wbc
   top_var_frac: 0.05
   max_pcs_to_save: 10
+
+preprocessing_qc:
+  sample_detP_fail_prop: 0.01
+  probe_detP_cutoff: 0.05
+  probe_fail_prop: 0.05
+  filter_low_bead_probes: true
+  probe_bead_frac_cutoff: 0.05
+  remove_non_cg: true
+  remove_snp_probes: true
+  maf_cutoff: 0.05
+  remove_sex_chr: false
+
+pbmc_reference:
+  geo_accession: GSE35069
+  collapse_target_prefix: true
+  candidate_top_n: [50, 100, 200]
+  wanted_celltypes: [CD4T, CD8T, NK, Bcell, Mono]
+  default_reference_mode: autosome_only
+  min_common_cpg_for_evaluation: 100
+  min_n_common_cpg_required: 400
+
+pbmc_fractions:
+  method: RPC
+  collapse_target_prefix: true
+  expected_celltypes: [CD4T, CD8T, NK, Bcell, Mono]
 
 dmp:
   top_n_save: 100

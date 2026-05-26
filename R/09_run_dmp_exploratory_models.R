@@ -20,6 +20,7 @@ get_script_dir <- function() {
 
 script_dir <- get_script_dir()
 source(file.path(script_dir, "00_project_config.R"))
+source(file.path(script_dir, "lib", "utils_config.R"))
 
 ## =========================================================
 ## Run exploratory DMP models for additional phenotype features
@@ -68,6 +69,21 @@ params <- list(
   binary_min_n_per_level = 3,
   top_n_save = 100
 )
+
+analysis_config <- read_analysis_config(file.path(project_root, "config", "analysis_config.yml"))
+if (!isTRUE(cfg_get(analysis_config, c("exploratory_models", "enabled"), TRUE))) {
+  stop("exploratory_models.enabled must be true to run exploratory DMP models.", call. = FALSE)
+}
+params$pheno_sample_col <- cfg_get(analysis_config, c("metadata", "sample_id_col"), params$pheno_sample_col)
+params$sex_col <- cfg_get(analysis_config, c("features", "sex", "source_column"), params$sex_col)
+params$age_col <- cfg_get(analysis_config, c("features", "age_op", "source_column"), params$age_col)
+params$fraction_cols <- cfg_vec(analysis_config, c("fractions", "covariates"), params$fraction_cols)
+params$exploratory_features <- cfg_vec(analysis_config, c("exploratory_models", "features"), params$exploratory_features)
+params$sex_levels <- cfg_vec(analysis_config, c("features", "sex", "levels"), params$sex_levels)
+params$yesno_levels <- cfg_vec(analysis_config, c("features", "prosthetic_valve", "levels"), params$yesno_levels)
+params$yesno_labels <- cfg_vec(analysis_config, c("features", "prosthetic_valve", "labels"), params$yesno_labels)
+params$binary_min_n_per_level <- cfg_get(analysis_config, c("exploratory_models", "binary_min_n_per_level"), params$binary_min_n_per_level)
+params$top_n_save <- cfg_get(analysis_config, c("exploratory_models", "top_n_save"), params$top_n_save)
 
 dir.create(params$outdir, recursive = TRUE, showWarnings = FALSE)
 

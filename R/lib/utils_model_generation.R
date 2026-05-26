@@ -1,18 +1,27 @@
 ## Utilities for config-driven feature preparation and main-model generation.
 
-read_analysis_config <- function(config_file) {
-  if (!requireNamespace("yaml", quietly = TRUE)) {
-    stop("Package 'yaml' is required to read analysis_config.yml.", call. = FALSE)
-  }
-  yaml::yaml.load_file(config_file)
-}
-
+#' Convert YAML break labels to numeric cut points.
+#'
+#' YAML stores `Inf` and `-Inf` safely as strings in `analysis_config.yml`.
+#' This helper converts those sentinel strings, and ordinary numeric-looking
+#' values, into numbers usable by `cut()`.
+#'
+#' @param x A scalar break value from config.
+#' @return Numeric break value, including `Inf` or `-Inf`.
 as_break <- function(x) {
   if (identical(x, "-Inf") || identical(x, "-inf")) return(-Inf)
   if (identical(x, "Inf") || identical(x, "inf")) return(Inf)
   as.numeric(x)
 }
 
+#' Normalize yes/no-like values to 0/1.
+#'
+#' Converts binary phenotype values from numeric, factor, or character encodings
+#' into integer 0/1 values. Positive strings include `yes`, `y`, `true`,
+#' `positive`, and `pos`.
+#'
+#' @param x Vector to convert.
+#' @return Integer vector with values 0, 1, or `NA`.
 config_to_binary01 <- function(x) {
   if (is.factor(x)) x <- as.character(x)
   if (is.character(x)) {
@@ -22,6 +31,15 @@ config_to_binary01 <- function(x) {
   ifelse(is.na(x), NA_integer_, ifelse(as.numeric(x) == 1, 1L, 0L))
 }
 
+#' Apply configured base feature types to a data frame.
+#'
+#' Uses `cfg$features` to coerce existing columns to numeric, categorical, or
+#' binary factors. Missing columns are ignored here; model validation decides
+#' later whether missing features should skip a model.
+#'
+#' @param df Data frame containing phenotype/fraction columns.
+#' @param cfg Analysis config list.
+#' @return `df` with configured columns coerced and releveled when requested.
 apply_config_feature_specs <- function(df, cfg) {
   features <- cfg$features
   for (nm in names(features)) {
@@ -46,6 +64,16 @@ apply_config_feature_specs <- function(df, cfg) {
   df
 }
 
+#' Build derived features declared in config.
+#'
+#' Supports derived feature types used by this project: `transform` with
+#' `log1p`, numeric `cut`, binary `threshold`, `any_positive`, and
+#' `priority_group`. Missing source columns are skipped so validation can report
+#' downstream model availability.
+#'
+#' @param df Data frame after base feature coercion.
+#' @param cfg Analysis config list.
+#' @return `df` with derived feature columns added when possible.
 apply_config_derived_features <- function(df, cfg) {
   derived <- cfg$derived_features
   for (nm in names(derived)) {
@@ -109,6 +137,16 @@ apply_config_derived_features <- function(df, cfg) {
   df
 }
 
+#' Resolve feature choices for one feature family.
+#'
+#' Converts a family policy into concrete feature names. For example, the age
+#' family can return only the preferred feature or both preferred and alternative
+#' encodings.
+#'
+#' @param cfg Analysis config list.
+#' @param family_name Name under `cfg$feature_families`.
+#' @param policy One of `preferred_only`, `both`, or `sensitivity_only`.
+#' @return Character vector of feature names selected by the policy.
 family_features <- function(cfg, family_name, policy) {
   fam <- cfg$feature_families[[family_name]]
   if (is.null(fam)) stop(sprintf("Unknown feature family: %s", family_name), call. = FALSE)
@@ -118,12 +156,27 @@ family_features <- function(cfg, family_name, policy) {
   stop(sprintf("Unsupported main_policy for %s: %s", family_name, policy), call. = FALSE)
 }
 
+#' Expand a named list of feature choices.
+#'
+#' Thin wrapper around `expand.grid()` that returns each row as a character
+#' vector. Used to generate all model combinations across selected families.
+#'
+#' @param x Named list where each element is a character vector of choices.
+#' @return List of character vectors, one per feature combination.
 expand_grid_list <- function(x) {
   if (length(x) == 0) return(list(character(0)))
   grid <- expand.grid(x, stringsAsFactors = FALSE, KEEP.OUT.ATTRS = FALSE)
   lapply(seq_len(nrow(grid)), function(i) as.character(grid[i, ]))
 }
 
+#' Generate the config-driven main model registry.
+#'
+#' Expands `cfg$main_models$generation` into one row per candidate main model,
+#' including model name, role, selected features, covariates, coefficient, and
+#' formula string. Cell fraction covariates are included when configured.
+#'
+#' @param cfg Analysis config list.
+#' @return Data frame describing all generated main models before validation.
 generate_main_model_registry <- function(cfg) {
   gen <- cfg$main_models$generation
   policies <- gen$family_policies
@@ -172,6 +225,16 @@ generate_main_model_registry <- function(cfg) {
   do.call(rbind, rows)
 }
 
+#' Validate generated model formulas against an analysis data frame.
+#'
+#' Checks each generated formula for missing variables, complete-case sample
+#' count, model matrix construction, full rank, and presence of the requested
+#' coefficient. The function does not run limma; it only decides whether each
+#' model is structurally runnable.
+#'
+#' @param model_registry Data frame from `generate_main_model_registry()`.
+#' @param analysis_df Data frame containing phenotype and fraction columns.
+#' @return Validation data frame with run/skip status and diagnostics.
 validate_generated_models <- function(model_registry, analysis_df) {
   do.call(rbind, lapply(seq_len(nrow(model_registry)), function(i) {
     row <- model_registry[i, , drop = FALSE]
