@@ -7,13 +7,13 @@ R scripts for the METUKB EPIC methylation analysis pipeline.
 From the project root:
 
 ```bash
-bash R/run_pipeline_resume_v14.sh
+bash R/run_pipeline_resume_v15.sh
 ```
 
 From this `R/` directory:
 
 ```bash
-bash run_pipeline_resume_v14.sh
+bash run_pipeline_resume_v15.sh
 ```
 
 The runner skips completed steps when expected outputs already exist. Use `--no-resume` to force all steps to rerun.
@@ -28,7 +28,7 @@ The runner skips completed steps when expected outputs already exist. Use `--no-
 03_build_pbmc_reference_proj_v8.R
 04_build_fractions_proj_v5.R
 04a_plot_pre04_qc_reference_fractions_v2.R
-05_run_dmp_main_and_sensitivity_v11.R
+05_run_dmp_main_and_sensitivity_v12.R
 06_plot_dmp_main_v12.R
 07_run_dmp_exploratory_v2.R
 08_plot_dmp_exploratory.R

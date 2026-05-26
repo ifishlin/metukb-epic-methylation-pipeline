@@ -693,7 +693,12 @@ save_plot(p_box, "05_main_topCpG_boxplots", main_fig_subdirs$main_model, width =
 ## =========================
 ## 8. Candidate main-model summary plots
 ## =========================
-baseline_model <- "main_numeric_age"
+baseline_model <- candidate_registry$model_name[
+  match("baseline_candidate_main_model", candidate_registry$role)
+]
+if (is.na(baseline_model)) {
+  baseline_model <- candidate_registry$model_name[[1]]
+}
 candidate_models <- candidate_registry$model_name
 
 candidate_pair_long <- reshape(
@@ -713,7 +718,7 @@ candidate_pair_long$metric <- factor(
 p_candidate_pair_summary <- ggplot(candidate_pair_long, aes(x = comparison, y = value, fill = comparison)) +
   geom_col() +
   facet_wrap(~ metric, scales = "free_y") +
-  labs(title = "Candidate main-model comparison against numeric-age baseline", x = NULL, y = "Value") +
+  labs(title = paste("Candidate main-model comparison against", baseline_model), x = NULL, y = "Value") +
   theme(axis.text.x = element_text(angle = 35, hjust = 1), legend.position = "none")
 save_plot(p_candidate_pair_summary, "01_candidate_pairwise_summary", main_fig_subdirs$candidate_models, width = 13, height = 7)
 
@@ -1001,4 +1006,3 @@ writeLines(
 )
 
 cat("Done. Main and candidate figures written to: ", params$main_figdir, "\n", sep = "")
-

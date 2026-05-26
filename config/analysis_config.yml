@@ -1,0 +1,270 @@
+# Draft analysis configuration for future modularization.
+# Current R scripts do not read this file yet.
+
+metadata:
+  phenotype_file: 01_raw/metadata/phenotype.tsv
+  sample_id_col: sample_id
+
+sample_map:
+  file: 01_raw/metadata/SeqID_patient_map.tsv
+  raw_sample_id_col: raw_sample_id
+  sample_id_col: sample_id
+  sentrix_id_col: sentrix_id
+  sentrix_position_col: sentrix_position
+
+fractions:
+  source: 03_derived/fractions/fractions.tsv
+  covariates:
+    - CD4T
+    - CD8T
+    - NK
+    - Bcell
+
+features:
+  group:
+    source: phenotype
+    type: categorical
+    levels: [2, 1]
+    labels: [other, endo]
+    reference: other
+    coefficient: groupendo
+    required_for:
+      - main_models
+
+  sex:
+    source: phenotype
+    type: categorical
+    levels: [w, m]
+    reference: w
+    required_for:
+      - main_models
+      - exploratory_models
+
+  age_op:
+    source: phenotype
+    type: numeric
+    required_for:
+      - main_models
+      - exploratory_models
+
+  wbc:
+    source: phenotype
+    type: numeric
+
+  prosthetic_valve:
+    source: phenotype
+    type: binary
+    levels: [0, 1]
+    labels: [no, yes]
+
+  streptococcus:
+    source: phenotype
+    type: binary
+    levels: [0, 1]
+    labels: [no, yes]
+
+  s_aureus:
+    source: phenotype
+    type: binary
+    levels: [0, 1]
+    labels: [no, yes]
+
+  coagulase_neg_staph:
+    source: phenotype
+    type: binary
+    levels: [0, 1]
+    labels: [no, yes]
+
+  enterococcus:
+    source: phenotype
+    type: binary
+    levels: [0, 1]
+    labels: [no, yes]
+
+  mortality_10wk:
+    source: phenotype
+    type: binary
+    levels: [0, 1]
+    labels: [no, yes]
+
+derived_features:
+  log_wbc:
+    type: transform
+    source: wbc
+    transform: log1p
+
+  age_cat_70_80:
+    type: cut
+    source: age_op
+    breaks: [-Inf, 70, 80, Inf]
+    labels: ["<70", "70-80", ">80"]
+    levels: ["<70", "70-80", ">80"]
+    reference: "<70"
+
+  wbc_cat_10:
+    type: threshold
+    source: wbc
+    operator: "<"
+    cutoff: 10
+    labels: ["<10", ">=10"]
+    levels: ["<10", ">=10"]
+    reference: "<10"
+
+  staphylococcus_related:
+    type: any_positive
+    sources:
+      - s_aureus
+      - coagulase_neg_staph
+    labels: [no, yes]
+    levels: [no, yes]
+    reference: no
+
+  non_staphylococcus_related:
+    type: any_positive
+    sources:
+      - streptococcus
+      - enterococcus
+    labels: [no, yes]
+    levels: [no, yes]
+    reference: no
+
+  pathogen_merged_group:
+    type: priority_group
+    groups:
+      staphylococcus_related:
+        any_positive:
+          - s_aureus
+          - coagulase_neg_staph
+      non_staphylococcus_related:
+        any_positive:
+          - streptococcus
+          - enterococcus
+    priority:
+      - staphylococcus_related
+      - non_staphylococcus_related
+    default: none_or_not_recorded
+    levels:
+      - none_or_not_recorded
+      - non_staphylococcus_related
+      - staphylococcus_related
+    reference: none_or_not_recorded
+
+feature_families:
+  age:
+    description: Age can enter models as a continuous value or a clinical category.
+    preferred: age_op
+    alternatives:
+      - age_cat_70_80
+    main_policy: both
+    sensitivity_policy: alternatives
+
+  wbc:
+    description: WBC can enter models as continuous, log-transformed, or thresholded.
+    preferred: wbc_cat_10
+    alternatives:
+      - wbc
+      - log_wbc
+    main_policy: preferred_only
+    sensitivity_policy: alternatives
+
+  pathogen:
+    description: Pathogen information can enter models as merged groups or narrower flags.
+    preferred: pathogen_merged_group
+    alternatives:
+      - staphylococcus_related
+      - streptococcus
+      - s_aureus
+      - coagulase_neg_staph
+      - enterococcus
+    main_policy: preferred_only
+    sensitivity_policy: alternatives
+
+pca_qc:
+  color_by:
+    - group
+    - sex
+    - age_op
+    - prosthetic_valve
+    - wbc
+  top_var_frac: 0.05
+  max_pcs_to_save: 10
+
+dmp:
+  top_n_save: 100
+  top_hit_p_cutoff: 1e-5
+  enrichment_fallback_top_n: 200
+
+main_models:
+  generation:
+    enabled: true
+    note: Draft strategy for future model generation; current R scripts do not read this yet.
+    exposure: group
+    coefficient: groupendo
+    role_default: candidate_main_model
+    baseline_role: baseline_candidate_main_model
+    base_covariates:
+      - sex
+    include_fraction_covariates: true
+    family_policies:
+      age: both
+      wbc: preferred_only
+      pathogen: preferred_only
+    blocks:
+      - name: core
+        include_families:
+          - age
+      - name: plus_wbc
+        include_families:
+          - age
+          - wbc
+      - name: plus_pathogen
+        include_families:
+          - age
+          - pathogen
+      - name: plus_wbc_pathogen
+        include_families:
+          - age
+          - wbc
+          - pathogen
+    skip_rules:
+      missing_feature: skip_model
+      insufficient_level_n: skip_model
+      non_full_rank_design: skip_model
+    output_tables:
+      - model_registry.tsv
+      - skipped_models.tsv
+
+exploratory_models:
+  enabled: true
+  binary_min_n_per_level: 3
+  top_n_save: 100
+  adjustment_covariates:
+    - sex
+    - age_op
+    - CD4T
+    - CD8T
+    - NK
+    - Bcell
+  features:
+    - prosthetic_valve
+    - wbc
+    - log_wbc
+    - streptococcus
+    - s_aureus
+    - coagulase_neg_staph
+    - enterococcus
+    - mortality_10wk
+    - sex
+    - age_op
+
+candidate_regions:
+  p_cutoff: 1e-5
+  max_gap: 1000
+  min_cpg: 3
+
+dmr:
+  lambda: 1000
+  C: 2
+  min_cpgs: 2
+  genome: hg38
+  epicv2_filter: mean
