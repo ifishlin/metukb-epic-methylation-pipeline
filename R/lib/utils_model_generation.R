@@ -50,7 +50,7 @@ apply_config_feature_specs <- function(df, cfg) {
       levels <- unlist(spec$levels, use.names = FALSE)
       labels <- unlist(spec$labels, use.names = FALSE)
       if (length(labels) == length(levels)) {
-        df[[nm]] <- factor(df[[nm]], levels = levels, labels = labels)
+        df[[nm]] <- factor(df[[nm]], levels = levels, labels = as.character(labels))
       } else {
         df[[nm]] <- factor(df[[nm]], levels = levels)
       }

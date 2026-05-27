@@ -96,6 +96,12 @@ For R edits, also parse changed scripts when practical:
 Rscript -e 'parse(file="R/<script>.R")'
 ```
 
+## Local Private Notes
+
+- Machine-specific access details must not be committed to this repository.
+- Local private notes may be available at `/Users/fish/.codex/local_notes/`.
+- If HPC access is needed, check local private notes first, then confirm before running remote commands.
+
 ## Git
 
 - The user is comfortable with Codex running `git add`, `git commit`, and `git push` when asked.
@@ -103,4 +109,3 @@ Rscript -e 'parse(file="R/<script>.R")'
 - Use concise commit messages.
 - Avoid destructive git commands unless explicitly requested.
 - If permission is required for `git push`, ask through the tool approval flow.
-

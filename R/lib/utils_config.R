@@ -48,3 +48,30 @@ cfg_vec <- function(cfg, path, default = NULL) {
   if (is.null(val)) return(NULL)
   unlist(val, use.names = FALSE)
 }
+
+#' Get a nested config value as numeric.
+#'
+#' YAML may parse scientific notation such as `1e-5` as character depending on
+#' parser behavior. This helper normalizes scalar numeric config values before
+#' they are used in comparisons, plotting labels, or `sprintf()`.
+#'
+#' @param cfg Nested config list.
+#' @param path Character vector of keys.
+#' @param default Fallback value when the path is absent.
+#' @return Numeric scalar or vector.
+cfg_num <- function(cfg, path, default = NULL) {
+  suppressWarnings(as.numeric(cfg_vec(cfg, path, default)))
+}
+
+#' Get a nested config value as integer.
+#'
+#' Use for count-like settings such as top-N values, minimum CpG counts, and
+#' sample-count thresholds.
+#'
+#' @param cfg Nested config list.
+#' @param path Character vector of keys.
+#' @param default Fallback value when the path is absent.
+#' @return Integer scalar or vector.
+cfg_int <- function(cfg, path, default = NULL) {
+  as.integer(cfg_num(cfg, path, default))
+}

@@ -28,3 +28,6 @@ R/logs_pipeline/
 # Local caches
 .Rproj.user/
 *.Rproj
+
+# Local agent notes and machine-specific access hints.
+.codex-local/

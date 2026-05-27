@@ -101,14 +101,14 @@ params <- list(
 )
 
 analysis_config <- read_analysis_config(file.path(project_root, "config", "analysis_config.yml"))
-params$sample_detP_fail_prop <- cfg_get(analysis_config, c("preprocessing_qc", "sample_detP_fail_prop"), params$sample_detP_fail_prop)
-params$probe_detP_cutoff <- cfg_get(analysis_config, c("preprocessing_qc", "probe_detP_cutoff"), params$probe_detP_cutoff)
-params$probe_fail_prop <- cfg_get(analysis_config, c("preprocessing_qc", "probe_fail_prop"), params$probe_fail_prop)
+params$sample_detP_fail_prop <- cfg_num(analysis_config, c("preprocessing_qc", "sample_detP_fail_prop"), params$sample_detP_fail_prop)
+params$probe_detP_cutoff <- cfg_num(analysis_config, c("preprocessing_qc", "probe_detP_cutoff"), params$probe_detP_cutoff)
+params$probe_fail_prop <- cfg_num(analysis_config, c("preprocessing_qc", "probe_fail_prop"), params$probe_fail_prop)
 params$filter_low_bead_probes <- cfg_get(analysis_config, c("preprocessing_qc", "filter_low_bead_probes"), params$filter_low_bead_probes)
-params$probe_bead_frac_cutoff <- cfg_get(analysis_config, c("preprocessing_qc", "probe_bead_frac_cutoff"), params$probe_bead_frac_cutoff)
+params$probe_bead_frac_cutoff <- cfg_num(analysis_config, c("preprocessing_qc", "probe_bead_frac_cutoff"), params$probe_bead_frac_cutoff)
 params$remove_non_cg <- cfg_get(analysis_config, c("preprocessing_qc", "remove_non_cg"), params$remove_non_cg)
 params$remove_snp_probes <- cfg_get(analysis_config, c("preprocessing_qc", "remove_snp_probes"), params$remove_snp_probes)
-params$maf_cutoff <- cfg_get(analysis_config, c("preprocessing_qc", "maf_cutoff"), params$maf_cutoff)
+params$maf_cutoff <- cfg_num(analysis_config, c("preprocessing_qc", "maf_cutoff"), params$maf_cutoff)
 params$remove_sex_chr <- cfg_get(analysis_config, c("preprocessing_qc", "remove_sex_chr"), params$remove_sex_chr)
 
 if (!dir.exists(params$output_dir)) {

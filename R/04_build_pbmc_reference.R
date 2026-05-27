@@ -70,11 +70,11 @@ params <- list(
 analysis_config <- read_analysis_config(file.path(project_root, "config", "analysis_config.yml"))
 params$geo_accession <- cfg_get(analysis_config, c("pbmc_reference", "geo_accession"), params$geo_accession)
 params$collapse_target_prefix <- cfg_get(analysis_config, c("pbmc_reference", "collapse_target_prefix"), params$collapse_target_prefix)
-params$candidate_top_n <- as.numeric(cfg_vec(analysis_config, c("pbmc_reference", "candidate_top_n"), params$candidate_top_n))
+params$candidate_top_n <- cfg_int(analysis_config, c("pbmc_reference", "candidate_top_n"), params$candidate_top_n)
 params$wanted_celltypes <- cfg_vec(analysis_config, c("pbmc_reference", "wanted_celltypes"), params$wanted_celltypes)
 params$default_reference_mode <- cfg_get(analysis_config, c("pbmc_reference", "default_reference_mode"), params$default_reference_mode)
-params$min_common_cpg_for_evaluation <- cfg_get(analysis_config, c("pbmc_reference", "min_common_cpg_for_evaluation"), params$min_common_cpg_for_evaluation)
-params$min_n_common_cpg_required <- cfg_get(analysis_config, c("pbmc_reference", "min_n_common_cpg_required"), params$min_n_common_cpg_required)
+params$min_common_cpg_for_evaluation <- cfg_int(analysis_config, c("pbmc_reference", "min_common_cpg_for_evaluation"), params$min_common_cpg_for_evaluation)
+params$min_n_common_cpg_required <- cfg_int(analysis_config, c("pbmc_reference", "min_n_common_cpg_required"), params$min_n_common_cpg_required)
 
 if (!dir.exists(params$output_dir)) {
   dir.create(params$output_dir, recursive = TRUE)

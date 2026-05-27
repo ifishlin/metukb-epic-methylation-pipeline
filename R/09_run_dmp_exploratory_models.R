@@ -82,8 +82,8 @@ params$exploratory_features <- cfg_vec(analysis_config, c("exploratory_models", 
 params$sex_levels <- cfg_vec(analysis_config, c("features", "sex", "levels"), params$sex_levels)
 params$yesno_levels <- cfg_vec(analysis_config, c("features", "prosthetic_valve", "levels"), params$yesno_levels)
 params$yesno_labels <- cfg_vec(analysis_config, c("features", "prosthetic_valve", "labels"), params$yesno_labels)
-params$binary_min_n_per_level <- cfg_get(analysis_config, c("exploratory_models", "binary_min_n_per_level"), params$binary_min_n_per_level)
-params$top_n_save <- cfg_get(analysis_config, c("exploratory_models", "top_n_save"), params$top_n_save)
+params$binary_min_n_per_level <- cfg_int(analysis_config, c("exploratory_models", "binary_min_n_per_level"), params$binary_min_n_per_level)
+params$top_n_save <- cfg_int(analysis_config, c("exploratory_models", "top_n_save"), params$top_n_save)
 
 dir.create(params$outdir, recursive = TRUE, showWarnings = FALSE)
 
@@ -160,7 +160,7 @@ align_by_sample_ids <- function(m_mat, pheno, fractions, sample_col = "sample_id
 }
 
 make_yesno_factor <- function(x) {
-  factor(x, levels = params$yesno_levels, labels = params$yesno_labels)
+  factor(x, levels = params$yesno_levels, labels = as.character(params$yesno_labels))
 }
 
 run_dmp_model <- function(model_name, formula_obj, analysis_df, m_mat2, outdir,

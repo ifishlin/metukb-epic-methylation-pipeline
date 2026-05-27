@@ -54,37 +54,37 @@ features:
     source: phenotype
     type: binary
     levels: [0, 1]
-    labels: [no, yes]
+    labels: ["no", "yes"]
 
   streptococcus:
     source: phenotype
     type: binary
     levels: [0, 1]
-    labels: [no, yes]
+    labels: ["no", "yes"]
 
   s_aureus:
     source: phenotype
     type: binary
     levels: [0, 1]
-    labels: [no, yes]
+    labels: ["no", "yes"]
 
   coagulase_neg_staph:
     source: phenotype
     type: binary
     levels: [0, 1]
-    labels: [no, yes]
+    labels: ["no", "yes"]
 
   enterococcus:
     source: phenotype
     type: binary
     levels: [0, 1]
-    labels: [no, yes]
+    labels: ["no", "yes"]
 
   mortality_10wk:
     source: phenotype
     type: binary
     levels: [0, 1]
-    labels: [no, yes]
+    labels: ["no", "yes"]
 
 derived_features:
   log_wbc:
@@ -114,18 +114,18 @@ derived_features:
     sources:
       - s_aureus
       - coagulase_neg_staph
-    labels: [no, yes]
-    levels: [no, yes]
-    reference: no
+    labels: ["no", "yes"]
+    levels: ["no", "yes"]
+    reference: "no"
 
   non_staphylococcus_related:
     type: any_positive
     sources:
       - streptococcus
       - enterococcus
-    labels: [no, yes]
-    levels: [no, yes]
-    reference: no
+    labels: ["no", "yes"]
+    levels: ["no", "yes"]
+    reference: "no"
 
   pathogen_merged_group:
     type: priority_group
