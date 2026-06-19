@@ -20,6 +20,8 @@ get_script_dir <- function() {
 
 script_dir <- get_script_dir()
 source(file.path(script_dir, "00_project_config.R"))
+source(file.path(script_dir, "lib", "utils_config.R"))
+source(file.path(script_dir, "lib", "utils_model_generation.R"))
 
 ## =========================================================
 ## PCA QC script
@@ -49,6 +51,7 @@ params <- list(
   mval_file       = files$mval_rds,
   phenotype_file  = files$phenotype_file,
   sample_map_file = files$sample_map_file,
+  analysis_config_file = file.path(project_root, "config", "analysis_config.yml"),
   outdir          = dirs$pca_qc_dir,
 
   pheno_sample_col = "sample_id",
@@ -68,6 +71,15 @@ params <- list(
   label_col        = "sample_id",
   label_size       = 3,
   label_max_overlaps = Inf
+)
+
+analysis_config <- read_analysis_config(params$analysis_config_file)
+params$top_var_frac <- cfg_num(analysis_config, c("pca_qc", "top_var_frac"), params$top_var_frac)
+params$max_pcs_to_save <- cfg_int(analysis_config, c("pca_qc", "max_pcs_to_save"), params$max_pcs_to_save)
+params$color_by <- cfg_vec(
+  analysis_config,
+  c("pca_qc", "color_by"),
+  c(params$group_col, params$sex_col, params$age_col, params$prosthetic_col, params$wbc_col)
 )
 
 dir.create(params$outdir, recursive = TRUE, showWarnings = FALSE)
@@ -334,13 +346,11 @@ metadata <- merge(
 metadata <- metadata[match(sample_ids, metadata$sample_id), , drop = FALSE]
 stopifnot(identical(sample_ids, metadata$sample_id))
 
-if (params$group_col %in% colnames(metadata)) metadata[[params$group_col]] <- as.factor(metadata[[params$group_col]])
-if (params$sex_col %in% colnames(metadata)) metadata[[params$sex_col]] <- as.factor(metadata[[params$sex_col]])
-if (params$prosthetic_col %in% colnames(metadata)) metadata[[params$prosthetic_col]] <- as.factor(metadata[[params$prosthetic_col]])
+metadata <- apply_config_feature_specs(metadata, analysis_config)
+metadata <- apply_config_derived_features(metadata, analysis_config)
+
 if ("chip" %in% colnames(metadata)) metadata$chip <- as.factor(metadata$chip)
 if ("position" %in% colnames(metadata)) metadata$position <- as.factor(metadata$position)
-if (params$age_col %in% colnames(metadata)) metadata[[params$age_col]] <- suppressWarnings(as.numeric(metadata[[params$age_col]]))
-if (params$wbc_col %in% colnames(metadata)) metadata[[params$wbc_col]] <- suppressWarnings(as.numeric(metadata[[params$wbc_col]]))
 
 write.table(
   metadata,
@@ -422,8 +432,14 @@ save_plot(p_scree_top, file.path(dirs_local$fig_top, "01_scree_top5pct_variable.
 ## =========================
 ## 8. Save PCA scatter plots
 ## =========================
-discrete_vars <- c(params$group_col, params$sex_col, params$prosthetic_col, "chip", "position")
-continuous_vars <- c(params$age_col, params$wbc_col)
+configured_color_vars <- unique(params$color_by)
+continuous_vars <- configured_color_vars[vapply(
+  configured_color_vars,
+  function(vv) vv %in% colnames(metadata) && is.numeric(metadata[[vv]]),
+  logical(1)
+)]
+discrete_vars <- setdiff(configured_color_vars, continuous_vars)
+discrete_vars <- unique(c(discrete_vars, "chip", "position"))
 
 for (vv in discrete_vars) {
   maybe_make_plot(

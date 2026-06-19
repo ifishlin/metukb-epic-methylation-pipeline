@@ -148,6 +148,27 @@ derived_features:
       - staphylococcus_related
     reference: none_or_not_recorded
 
+  bacteria_aggressive_group:
+    type: any_positive
+    sources:
+      - streptococcus
+      - s_aureus
+      - enterococcus
+    labels: ["none_or_mild", "aggressive"]
+    levels: ["none_or_mild", "aggressive"]
+    reference: none_or_mild
+
+  bacteria_any_group:
+    type: any_positive
+    sources:
+      - streptococcus
+      - s_aureus
+      - coagulase_neg_staph
+      - enterococcus
+    labels: ["no_bacteria", "any_bacteria"]
+    levels: ["no_bacteria", "any_bacteria"]
+    reference: no_bacteria
+
 feature_families:
   age:
     description: Age can enter models as a continuous value or a clinical category.
@@ -183,8 +204,14 @@ pca_qc:
     - group
     - sex
     - age_op
+    - age_cat_70_80
     - prosthetic_valve
     - wbc
+    - wbc_cat_10
+    - pathogen_merged_group
+    - bacteria_aggressive_group
+    - bacteria_any_group
+    - staphylococcus_related
   top_var_frac: 0.05
   max_pcs_to_save: 10
 
@@ -221,7 +248,7 @@ dmp:
 main_models:
   generation:
     enabled: true
-    note: Draft strategy for future model generation; current R scripts do not read this yet.
+    note: Clean main-model set for QC-controlled reporting. Broader exploratory model encodings are documented but not run as default main models.
     exposure: group
     coefficient: groupendo
     role_default: candidate_main_model
@@ -230,26 +257,30 @@ main_models:
       - sex
     include_fraction_covariates: true
     family_policies:
-      age: both
+      age: preferred_only
       wbc: preferred_only
       pathogen: preferred_only
     blocks:
       - name: core
-        include_families:
-          - age
+        fixed_features:
+          - age_cat_70_80
       - name: plus_wbc
-        include_families:
-          - age
-          - wbc
-      - name: plus_pathogen
-        include_families:
-          - age
-          - pathogen
-      - name: plus_wbc_pathogen
-        include_families:
-          - age
-          - wbc
-          - pathogen
+        fixed_features:
+          - age_cat_70_80
+          - wbc_cat_10
+      - name: plus_wbc_aggressive_bacteria
+        fixed_features:
+          - age_cat_70_80
+          - wbc_cat_10
+          - bacteria_aggressive_group
+    sensitivity_candidates_not_run_by_default:
+      - core_age_op
+      - plus_wbc_age_op_wbc_cat_10
+      - plus_pathogen_age_op_pathogen_merged_group
+      - plus_pathogen_age_cat_70_80_pathogen_merged_group
+      - plus_wbc_pathogen_age_op_wbc_cat_10_pathogen_merged_group
+      - plus_wbc_pathogen_age_cat_70_80_wbc_cat_10_pathogen_merged_group
+      - plus_wbc_any_bacteria_age_cat_70_80_wbc_cat_10_bacteria_any_group
     skip_rules:
       missing_feature: skip_model
       insufficient_level_n: skip_model

@@ -375,10 +375,17 @@ files <- list(
   wbc_cat_counts = file.path(params$main_outdir, "tables", "group_by_wbc_cat_10_counts.tsv"),
   staphylococcus_counts = file.path(params$main_outdir, "tables", "group_by_staphylococcus_related_counts.tsv"),
   pathogen_merged_counts = file.path(params$main_outdir, "tables", "group_by_pathogen_merged_group_counts.tsv"),
+  bacteria_aggressive_counts = file.path(params$main_outdir, "tables", "group_by_bacteria_aggressive_group_counts.tsv"),
+  bacteria_any_counts = file.path(params$main_outdir, "tables", "group_by_bacteria_any_group_counts.tsv"),
   pathogen_flags = file.path(params$main_outdir, "tables", "pathogen_flags_by_sample.tsv"),
   original_pathogen_counts = file.path(params$main_outdir, "tables", "group_by_original_pathogen_positive_counts.tsv"),
   pathogen_category_summary = file.path(params$main_outdir, "tables", "pathogen_category_summary.tsv"),
   fraction_corr   = file.path(params$main_outdir, "tables", "fraction_correlation_matrix.tsv"),
+  categorical_imbalance = file.path(params$main_outdir, "tables", "covariate_imbalance_summary_categorical.tsv"),
+  numeric_imbalance = file.path(params$main_outdir, "tables", "covariate_imbalance_summary_numeric.tsv"),
+  covariate_corr = file.path(params$main_outdir, "tables", "covariate_spearman_correlation_matrix.tsv"),
+  wbc_fraction_summary = file.path(params$main_outdir, "tables", "wbc_category_vs_fraction_summary.tsv"),
+  collinearity_summary = file.path(params$main_outdir, "tables", "model_collinearity_summary.tsv"),
   main_registry   = file.path(params$main_outdir, "tables", "main_model_registry.tsv"),
   candidate_registry = file.path(params$main_outdir, "tables", "candidate_main_model_registry.tsv"),
   main_dmp        = file.path(params$main_outdir, "DMP_main.tsv"),
@@ -423,10 +430,17 @@ age_cat_counts <- read_tsv(files$age_cat_counts)
 wbc_cat_counts <- read_tsv(files$wbc_cat_counts)
 staphylococcus_counts <- read_tsv(files$staphylococcus_counts)
 pathogen_merged_counts <- read_tsv(files$pathogen_merged_counts)
+bacteria_aggressive_counts <- read_tsv(files$bacteria_aggressive_counts)
+bacteria_any_counts <- read_tsv(files$bacteria_any_counts)
 pathogen_flags <- read_tsv(files$pathogen_flags)
 original_pathogen_counts <- read_tsv(files$original_pathogen_counts)
 pathogen_category_summary <- read_tsv(files$pathogen_category_summary)
 fraction_corr   <- as.matrix(read.table(files$fraction_corr, sep = "\t", header = TRUE, row.names = 1, check.names = FALSE))
+categorical_imbalance <- read_tsv(files$categorical_imbalance)
+numeric_imbalance <- read_tsv(files$numeric_imbalance)
+covariate_corr <- as.matrix(read.table(files$covariate_corr, sep = "\t", header = TRUE, row.names = 1, check.names = FALSE))
+wbc_fraction_summary <- read_tsv(files$wbc_fraction_summary)
+collinearity_summary <- read_tsv(files$collinearity_summary)
 main_registry   <- read_tsv(files$main_registry)
 candidate_registry <- read_tsv(files$candidate_registry)
 main_dmp        <- read_tsv(files$main_dmp)
@@ -549,13 +563,79 @@ pheatmap(
   height = 4
 )
 
+pheatmap(
+  covariate_corr,
+  cluster_rows = TRUE,
+  cluster_cols = TRUE,
+  display_numbers = TRUE,
+  number_format = "%.2f",
+  filename = file.path(main_fig_subdirs$covariates, "06_covariate_spearman_correlation_heatmap.pdf"),
+  width = 6.5,
+  height = 5.5
+)
+
+categorical_imbalance$variable <- factor(
+  categorical_imbalance$variable,
+  levels = categorical_imbalance$variable[order(categorical_imbalance$max_single_group_fraction_within_level, decreasing = TRUE)]
+)
+categorical_imbalance$imbalance_concern <- factor(
+  categorical_imbalance$imbalance_concern,
+  levels = c("low", "moderate", "high")
+)
+p_cat_imbalance <- ggplot(
+  categorical_imbalance,
+  aes(x = variable, y = max_single_group_fraction_within_level, fill = imbalance_concern)
+) +
+  geom_col(width = 0.7) +
+  geom_hline(yintercept = c(0.8, 0.9), linetype = c(3, 2), color = "grey40") +
+  scale_y_continuous(labels = scales::percent_format(), limits = c(0, 1)) +
+  labs(
+    title = "Categorical covariate imbalance against group",
+    x = NULL,
+    y = "Max group fraction within any feature level",
+    fill = "Concern"
+  ) +
+  theme(axis.text.x = element_text(angle = 25, hjust = 1))
+save_plot(p_cat_imbalance, "07_categorical_covariate_imbalance_summary", main_fig_subdirs$covariates, width = 10, height = 5)
+
+wbc_fraction_summary$variable <- factor(wbc_fraction_summary$variable, levels = wbc_fraction_summary$variable)
+wbc_fraction_long <- reshape(
+  wbc_fraction_summary,
+  varying = c("median_wbc_lt10", "median_wbc_ge10"),
+  v.names = "median_fraction",
+  timevar = "wbc_cat_10",
+  times = c("<10", ">=10"),
+  direction = "long"
+)
+rownames(wbc_fraction_long) <- NULL
+p_wbc_fraction <- ggplot(wbc_fraction_long, aes(x = variable, y = median_fraction, fill = wbc_cat_10)) +
+  geom_col(position = position_dodge(width = 0.7), width = 0.65) +
+  labs(
+    title = "PBMC fractions by WBC category",
+    x = NULL,
+    y = "Median estimated fraction",
+    fill = "WBC category"
+  ) +
+  theme(axis.text.x = element_text(angle = 20, hjust = 1))
+save_plot(p_wbc_fraction, "08_wbc_category_vs_fraction_summary", main_fig_subdirs$covariates, width = 8.5, height = 5)
+
+collinearity_summary$model <- factor(collinearity_summary$model, levels = collinearity_summary$model)
+p_vif <- ggplot(collinearity_summary, aes(x = model, y = max_vif)) +
+  geom_col(width = 0.7) +
+  geom_hline(yintercept = c(5, 10), linetype = c(3, 2), color = "grey40") +
+  labs(title = "Clean main-model collinearity summary", x = NULL, y = "Max VIF") +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1))
+save_plot(p_vif, "09_clean_main_model_max_vif", main_fig_subdirs$covariates, width = 10, height = 5)
+
 composition_specs <- list(
-  list(df = sex_counts, feature = "sex", file = "06_sex_composition_by_group", title = "Sex composition by group"),
-  list(df = prosthetic_counts, feature = "prosthetic_valve", file = "07_prosthetic_composition_by_group", title = "Prosthetic valve composition by group"),
-  list(df = age_cat_counts, feature = "age_cat_70_80", file = "08_age_cat_70_80_composition_by_group", title = "Age category composition by group"),
-  list(df = wbc_cat_counts, feature = "wbc_cat_10", file = "09_wbc_cat_10_composition_by_group", title = "WBC category composition by group"),
-  list(df = staphylococcus_counts, feature = "staphylococcus_related", file = "10_staphylococcus_related_composition_by_group", title = "Staphylococcus-related infection composition by group"),
-  list(df = pathogen_merged_counts, feature = "pathogen_merged_group", file = "11_pathogen_merged_group_composition_by_group", title = "Merged pathogen group composition by group")
+  list(df = sex_counts, feature = "sex", file = "10_sex_composition_by_group", title = "Sex composition by group"),
+  list(df = prosthetic_counts, feature = "prosthetic_valve", file = "11_prosthetic_composition_by_group", title = "Prosthetic valve composition by group"),
+  list(df = age_cat_counts, feature = "age_cat_70_80", file = "12_age_cat_70_80_composition_by_group", title = "Age category composition by group"),
+  list(df = wbc_cat_counts, feature = "wbc_cat_10", file = "13_wbc_cat_10_composition_by_group", title = "WBC category composition by group"),
+  list(df = staphylococcus_counts, feature = "staphylococcus_related", file = "14_staphylococcus_related_composition_by_group", title = "Staphylococcus-related infection composition by group"),
+  list(df = pathogen_merged_counts, feature = "pathogen_merged_group", file = "15_pathogen_merged_group_composition_by_group", title = "Merged pathogen group composition by group"),
+  list(df = bacteria_aggressive_counts, feature = "bacteria_aggressive_group", file = "16_bacteria_aggressive_group_composition_by_group", title = "Aggressive bacteria composition by group"),
+  list(df = bacteria_any_counts, feature = "bacteria_any_group", file = "17_bacteria_any_group_composition_by_group", title = "Any bacteria composition by group")
 )
 
 for (spec in composition_specs) {
@@ -566,35 +646,47 @@ for (spec in composition_specs) {
   save_plot(p_count, paste0(spec$file, "_counts"), main_fig_subdirs$covariates, width = 8.5, height = 5.2)
 }
 
-derived_feature_specs <- composition_specs[3:6]
+derived_feature_specs <- composition_specs[3:8]
 p_derived_counts <- make_combined_count_plot(derived_feature_specs, "Derived phenotype counts by group")
-save_plot(p_derived_counts, "12_derived_phenotype_counts_by_group", main_fig_subdirs$covariates, width = 12, height = 7)
+save_plot(p_derived_counts, "18_derived_phenotype_counts_by_group", main_fig_subdirs$covariates, width = 13, height = 8)
 
 p_derived_prop <- make_combined_proportion_plot(derived_feature_specs, "Derived phenotype proportions by group")
-save_plot(p_derived_prop, "13_derived_phenotype_proportions_by_group", main_fig_subdirs$covariates, width = 12, height = 7)
+save_plot(p_derived_prop, "19_derived_phenotype_proportions_by_group", main_fig_subdirs$covariates, width = 13, height = 8)
 
 p_original_pathogen <- make_original_pathogen_count_plot(original_pathogen_counts)
-save_plot(p_original_pathogen, "14_original_pathogen_positive_counts_by_group", main_fig_subdirs$covariates, width = 9.5, height = 5.5)
+save_plot(p_original_pathogen, "20_original_pathogen_positive_counts_by_group", main_fig_subdirs$covariates, width = 9.5, height = 5.5)
 
 p_pathogen_heatmap <- make_pathogen_flag_heatmap(pathogen_flags)
-save_plot(p_pathogen_heatmap, "15_pathogen_flags_by_sample_heatmap", main_fig_subdirs$covariates, width = 12, height = 5.5)
+save_plot(p_pathogen_heatmap, "21_pathogen_flags_by_sample_heatmap", main_fig_subdirs$covariates, width = 12, height = 5.5)
 
 plot_manifest_covariates <- data.frame(
   file = c(
-    file.path("02_covariates", "08_age_cat_70_80_composition_by_group.pdf"),
-    file.path("02_covariates", "09_wbc_cat_10_composition_by_group.pdf"),
-    file.path("02_covariates", "10_staphylococcus_related_composition_by_group.pdf"),
-    file.path("02_covariates", "11_pathogen_merged_group_composition_by_group.pdf"),
-    file.path("02_covariates", "12_derived_phenotype_counts_by_group.pdf"),
-    file.path("02_covariates", "13_derived_phenotype_proportions_by_group.pdf"),
-    file.path("02_covariates", "14_original_pathogen_positive_counts_by_group.pdf"),
-    file.path("02_covariates", "15_pathogen_flags_by_sample_heatmap.pdf")
+    file.path("02_covariates", "06_covariate_spearman_correlation_heatmap.pdf"),
+    file.path("02_covariates", "07_categorical_covariate_imbalance_summary.pdf"),
+    file.path("02_covariates", "08_wbc_category_vs_fraction_summary.pdf"),
+    file.path("02_covariates", "09_clean_main_model_max_vif.pdf"),
+    file.path("02_covariates", "12_age_cat_70_80_composition_by_group.pdf"),
+    file.path("02_covariates", "13_wbc_cat_10_composition_by_group.pdf"),
+    file.path("02_covariates", "14_staphylococcus_related_composition_by_group.pdf"),
+    file.path("02_covariates", "15_pathogen_merged_group_composition_by_group.pdf"),
+    file.path("02_covariates", "16_bacteria_aggressive_group_composition_by_group.pdf"),
+    file.path("02_covariates", "17_bacteria_any_group_composition_by_group.pdf"),
+    file.path("02_covariates", "18_derived_phenotype_counts_by_group.pdf"),
+    file.path("02_covariates", "19_derived_phenotype_proportions_by_group.pdf"),
+    file.path("02_covariates", "20_original_pathogen_positive_counts_by_group.pdf"),
+    file.path("02_covariates", "21_pathogen_flags_by_sample_heatmap.pdf")
   ),
   use_for = c(
+    "numeric covariate Spearman correlation heatmap",
+    "categorical covariate imbalance summary",
+    "WBC category versus PBMC fraction summary",
+    "clean main model VIF summary",
     "age-category proportion by group",
     "WBC-category proportion by group",
     "staphylococcus-related proportion by group",
     "merged pathogen-group proportion by group",
+    "aggressive bacteria proportion by group",
+    "any bacteria proportion by group",
     "all derived phenotype sample counts by group",
     "all derived phenotype sample proportions by group",
     "original four pathogen positive counts by group",

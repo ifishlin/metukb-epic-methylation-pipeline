@@ -150,6 +150,10 @@ STEP02B_OUT1="$(rpath 'file.path(dirs$pca_qc_dir, "tables", "pca_scores_all_prob
 STEP02B_OUT2="$(rpath 'file.path(dirs$pca_qc_dir, "tables", "pca_variance_top5pct_variable.tsv")')"
 STEP02B_OUT3="$(rpath 'file.path(dirs$pca_qc_dir, "figures", "all_probes", "00_overview_all_probes.pdf")')"
 STEP02B_OUT4="$(rpath 'file.path(dirs$pca_qc_dir, "figures", "top5pct_variable", "00_overview_top5pct_variable.pdf")')"
+STEP02B_OUT5="$(rpath 'file.path(dirs$pca_qc_dir, "figures", "all_probes", "02_all_probes_PC1_PC2_by_bacteria_aggressive_group.pdf")')"
+STEP02B_OUT6="$(rpath 'file.path(dirs$pca_qc_dir, "figures", "all_probes", "02_all_probes_PC1_PC2_by_bacteria_any_group.pdf")')"
+STEP02B_OUT7="$(rpath 'file.path(dirs$pca_qc_dir, "figures", "top5pct_variable", "02_top5pct_variable_PC1_PC2_by_bacteria_aggressive_group.pdf")')"
+STEP02B_OUT8="$(rpath 'file.path(dirs$pca_qc_dir, "figures", "top5pct_variable", "02_top5pct_variable_PC1_PC2_by_bacteria_any_group.pdf")')"
 
 STEP03_OUT1="$(rpath 'files$pbmc_reference_file')"
 STEP03_OUT2="$(rpath 'file.path(dirs$reference_dir, "pbmc_5cell_reference_selected_info.tsv")')"
@@ -183,41 +187,50 @@ STEP05_OUT13="$(rpath 'file.path(dirs$dmp_main_dir, "tables", "group_by_age_cat_
 STEP05_OUT14="$(rpath 'file.path(dirs$dmp_main_dir, "tables", "group_by_wbc_cat_10_counts.tsv")')"
 STEP05_OUT15="$(rpath 'file.path(dirs$dmp_main_dir, "tables", "group_by_staphylococcus_related_counts.tsv")')"
 STEP05_OUT16="$(rpath 'file.path(dirs$dmp_main_dir, "tables", "group_by_pathogen_merged_group_counts.tsv")')"
-STEP05_OUT17="$(rpath 'file.path(dirs$dmp_main_dir, "tables", "pathogen_flags_by_sample.tsv")')"
-STEP05_OUT18="$(rpath 'file.path(dirs$dmp_main_dir, "tables", "original_pathogen_long.tsv")')"
-STEP05_OUT19="$(rpath 'file.path(dirs$dmp_main_dir, "tables", "group_by_original_pathogen_positive_counts.tsv")')"
-STEP05_OUT20="$(rpath 'file.path(dirs$dmp_main_dir, "tables", "pathogen_category_summary.tsv")')"
-STEP05_OUT21="$(rpath 'file.path(dirs$dmp_main_dir, "tables", "generated_main_model_registry.tsv")')"
-STEP05_OUT22="$(rpath 'file.path(dirs$dmp_main_dir, "tables", "skipped_main_models.tsv")')"
-STEP05_CAND1="$(rpath 'file.path(dirs$dmp_main_dir, "candidate_models", "core_age_op", "DMP_core_age_op.tsv")')"
-STEP05_CAND2="$(rpath 'file.path(dirs$dmp_main_dir, "candidate_models", "core_age_cat_70_80", "DMP_core_age_cat_70_80.tsv")')"
-STEP05_CAND3="$(rpath 'file.path(dirs$dmp_main_dir, "candidate_models", "plus_wbc_age_op_wbc_cat_10", "DMP_plus_wbc_age_op_wbc_cat_10.tsv")')"
-STEP05_CAND4="$(rpath 'file.path(dirs$dmp_main_dir, "candidate_models", "plus_wbc_age_cat_70_80_wbc_cat_10", "DMP_plus_wbc_age_cat_70_80_wbc_cat_10.tsv")')"
-STEP05_CAND5="$(rpath 'file.path(dirs$dmp_main_dir, "candidate_models", "plus_pathogen_age_op_pathogen_merged_group", "DMP_plus_pathogen_age_op_pathogen_merged_group.tsv")')"
-STEP05_CAND6="$(rpath 'file.path(dirs$dmp_main_dir, "candidate_models", "plus_pathogen_age_cat_70_80_pathogen_merged_group", "DMP_plus_pathogen_age_cat_70_80_pathogen_merged_group.tsv")')"
-STEP05_CAND7="$(rpath 'file.path(dirs$dmp_main_dir, "candidate_models", "plus_wbc_pathogen_age_op_wbc_cat_10_pathogen_merged_group", "DMP_plus_wbc_pathogen_age_op_wbc_cat_10_pathogen_merged_group.tsv")')"
-STEP05_CAND8="$(rpath 'file.path(dirs$dmp_main_dir, "candidate_models", "plus_wbc_pathogen_age_cat_70_80_wbc_cat_10_pathogen_merged_group", "DMP_plus_wbc_pathogen_age_cat_70_80_wbc_cat_10_pathogen_merged_group.tsv")')"
+STEP05_OUT17="$(rpath 'file.path(dirs$dmp_main_dir, "tables", "group_by_bacteria_aggressive_group_counts.tsv")')"
+STEP05_OUT18="$(rpath 'file.path(dirs$dmp_main_dir, "tables", "group_by_bacteria_any_group_counts.tsv")')"
+STEP05_OUT19="$(rpath 'file.path(dirs$dmp_main_dir, "tables", "pathogen_flags_by_sample.tsv")')"
+STEP05_OUT20="$(rpath 'file.path(dirs$dmp_main_dir, "tables", "original_pathogen_long.tsv")')"
+STEP05_OUT21="$(rpath 'file.path(dirs$dmp_main_dir, "tables", "group_by_original_pathogen_positive_counts.tsv")')"
+STEP05_OUT22="$(rpath 'file.path(dirs$dmp_main_dir, "tables", "pathogen_category_summary.tsv")')"
+STEP05_OUT23="$(rpath 'file.path(dirs$dmp_main_dir, "tables", "generated_main_model_registry.tsv")')"
+STEP05_OUT24="$(rpath 'file.path(dirs$dmp_main_dir, "tables", "skipped_main_models.tsv")')"
+STEP05_OUT25="$(rpath 'file.path(dirs$dmp_main_dir, "tables", "covariate_imbalance_summary_categorical.tsv")')"
+STEP05_OUT26="$(rpath 'file.path(dirs$dmp_main_dir, "tables", "covariate_imbalance_summary_numeric.tsv")')"
+STEP05_OUT27="$(rpath 'file.path(dirs$dmp_main_dir, "tables", "covariate_spearman_correlation_matrix.tsv")')"
+STEP05_OUT28="$(rpath 'file.path(dirs$dmp_main_dir, "tables", "wbc_category_vs_fraction_summary.tsv")')"
+STEP05_OUT29="$(rpath 'file.path(dirs$dmp_main_dir, "tables", "model_collinearity_summary.tsv")')"
+STEP05_OUT30="$(rpath 'file.path(dirs$dmp_main_dir, "tables", "design_vif_by_model.tsv")')"
+STEP05_OUT31="$(rpath 'file.path(dirs$dmp_main_dir, "tables", "probe_cpg_preprocessing_summary.tsv")')"
+STEP05_OUT32="$(rpath 'file.path(dirs$dmp_main_dir, "tables", "probe_cpg_final_matrix_qc_summary.tsv")')"
+STEP05_CAND1="$(rpath 'file.path(dirs$dmp_main_dir, "candidate_models", "core_age_cat_70_80", "DMP_core_age_cat_70_80.tsv")')"
+STEP05_CAND2="$(rpath 'file.path(dirs$dmp_main_dir, "candidate_models", "plus_wbc_age_cat_70_80_wbc_cat_10", "DMP_plus_wbc_age_cat_70_80_wbc_cat_10.tsv")')"
+STEP05_CAND3="$(rpath 'file.path(dirs$dmp_main_dir, "candidate_models", "plus_wbc_aggressive_bacteria_age_cat_70_80_wbc_cat_10_bacteria_aggressive_group", "DMP_plus_wbc_aggressive_bacteria_age_cat_70_80_wbc_cat_10_bacteria_aggressive_group.tsv")')"
 
 STEP06_OUT1="$(rpath 'file.path(dirs$dmp_main_fig_dir, "03_main_model", "01_main_volcano.pdf")')"
 STEP06_OUT2="$(rpath 'file.path(dirs$dmp_main_fig_dir, "03_main_model", "04_main_top50_heatmap.pdf")')"
 STEP06_OUT3="$(rpath 'file.path(dirs$dmp_main_fig_dir, "04_downstream", "04_gometh_GO_top_terms.pdf")')"
 STEP06_OUT4="$(rpath 'file.path(dirs$dmp_main_fig_dir, "04_downstream", "05_gometh_KEGG_top_terms.pdf")')"
-STEP06_OUT5="$(rpath 'file.path(dirs$dmp_main_fig_dir, "02_covariates", "08_age_cat_70_80_composition_by_group.pdf")')"
-STEP06_OUT6="$(rpath 'file.path(dirs$dmp_main_fig_dir, "02_covariates", "09_wbc_cat_10_composition_by_group.pdf")')"
-STEP06_OUT7="$(rpath 'file.path(dirs$dmp_main_fig_dir, "02_covariates", "10_staphylococcus_related_composition_by_group.pdf")')"
-STEP06_OUT8="$(rpath 'file.path(dirs$dmp_main_fig_dir, "02_covariates", "11_pathogen_merged_group_composition_by_group.pdf")')"
-STEP06_OUT9="$(rpath 'file.path(dirs$dmp_main_fig_dir, "02_covariates", "12_derived_phenotype_counts_by_group.pdf")')"
-STEP06_OUT10="$(rpath 'file.path(dirs$dmp_main_fig_dir, "02_covariates", "13_derived_phenotype_proportions_by_group.pdf")')"
-STEP06_OUT11="$(rpath 'file.path(dirs$dmp_main_fig_dir, "02_covariates", "14_original_pathogen_positive_counts_by_group.pdf")')"
-STEP06_OUT12="$(rpath 'file.path(dirs$dmp_main_fig_dir, "02_covariates", "15_pathogen_flags_by_sample_heatmap.pdf")')"
-STEP06_OUT13="$(rpath 'file.path(dirs$dmp_main_fig_dir, "plot_manifest_covariates.tsv")')"
-STEP06_OUT14="$(rpath 'file.path(dirs$dmp_main_fig_dir, "01_overview", "03_candidate_main_model_summary.pdf")')"
-STEP06_OUT15="$(rpath 'file.path(dirs$dmp_main_fig_dir, "05_candidate_models", "01_candidate_pairwise_summary.pdf")')"
-STEP06_OUT16="$(rpath 'file.path(dirs$dmp_main_fig_dir, "05_candidate_models", "02_logFC_core_age_op_vs_core_age_cat_70_80.pdf")')"
-STEP06_OUT17="$(rpath 'file.path(dirs$dmp_main_fig_dir, "05_candidate_models", "03_volcano_core_age_op.pdf")')"
-STEP06_OUT18="$(rpath 'file.path(dirs$dmp_main_fig_dir, "05_candidate_models", "03_volcano_plus_wbc_pathogen_age_cat_70_80_wbc_cat_10_pathogen_merged_group.pdf")')"
-STEP06_OUT19="$(rpath 'file.path(dirs$dmp_main_fig_dir, "05_candidate_models", "05_QQplot_core_age_op.pdf")')"
-STEP06_OUT20="$(rpath 'file.path(dirs$dmp_main_fig_dir, "plot_manifest_candidate_models.tsv")')"
+STEP06_OUT5="$(rpath 'file.path(dirs$dmp_main_fig_dir, "02_covariates", "06_covariate_spearman_correlation_heatmap.pdf")')"
+STEP06_OUT6="$(rpath 'file.path(dirs$dmp_main_fig_dir, "02_covariates", "07_categorical_covariate_imbalance_summary.pdf")')"
+STEP06_OUT7="$(rpath 'file.path(dirs$dmp_main_fig_dir, "02_covariates", "08_wbc_category_vs_fraction_summary.pdf")')"
+STEP06_OUT8="$(rpath 'file.path(dirs$dmp_main_fig_dir, "02_covariates", "09_clean_main_model_max_vif.pdf")')"
+STEP06_OUT9="$(rpath 'file.path(dirs$dmp_main_fig_dir, "02_covariates", "12_age_cat_70_80_composition_by_group.pdf")')"
+STEP06_OUT10="$(rpath 'file.path(dirs$dmp_main_fig_dir, "02_covariates", "13_wbc_cat_10_composition_by_group.pdf")')"
+STEP06_OUT11="$(rpath 'file.path(dirs$dmp_main_fig_dir, "02_covariates", "16_bacteria_aggressive_group_composition_by_group.pdf")')"
+STEP06_OUT12="$(rpath 'file.path(dirs$dmp_main_fig_dir, "02_covariates", "18_derived_phenotype_counts_by_group.pdf")')"
+STEP06_OUT13="$(rpath 'file.path(dirs$dmp_main_fig_dir, "02_covariates", "20_original_pathogen_positive_counts_by_group.pdf")')"
+STEP06_OUT14="$(rpath 'file.path(dirs$dmp_main_fig_dir, "02_covariates", "21_pathogen_flags_by_sample_heatmap.pdf")')"
+STEP06_OUT15="$(rpath 'file.path(dirs$dmp_main_fig_dir, "plot_manifest_covariates.tsv")')"
+STEP06_OUT16="$(rpath 'file.path(dirs$dmp_main_fig_dir, "01_overview", "03_candidate_main_model_summary.pdf")')"
+STEP06_OUT17="$(rpath 'file.path(dirs$dmp_main_fig_dir, "05_candidate_models", "01_candidate_pairwise_summary.pdf")')"
+STEP06_OUT18="$(rpath 'file.path(dirs$dmp_main_fig_dir, "05_candidate_models", "02_logFC_core_age_cat_70_80_vs_plus_wbc_age_cat_70_80_wbc_cat_10.pdf")')"
+STEP06_OUT19="$(rpath 'file.path(dirs$dmp_main_fig_dir, "05_candidate_models", "03_volcano_core_age_cat_70_80.pdf")')"
+STEP06_OUT20="$(rpath 'file.path(dirs$dmp_main_fig_dir, "05_candidate_models", "03_volcano_plus_wbc_age_cat_70_80_wbc_cat_10.pdf")')"
+STEP06_OUT21="$(rpath 'file.path(dirs$dmp_main_fig_dir, "05_candidate_models", "03_volcano_plus_wbc_aggressive_bacteria_age_cat_70_80_wbc_cat_10_bacteria_aggressive_group.pdf")')"
+STEP06_OUT22="$(rpath 'file.path(dirs$dmp_main_fig_dir, "05_candidate_models", "05_QQplot_core_age_cat_70_80.pdf")')"
+STEP06_OUT23="$(rpath 'file.path(dirs$dmp_main_fig_dir, "05_candidate_models", "06_top50_heatmap_plus_wbc_aggressive_bacteria_age_cat_70_80_wbc_cat_10_bacteria_aggressive_group.pdf")')"
+STEP06_OUT24="$(rpath 'file.path(dirs$dmp_main_fig_dir, "plot_manifest_candidate_models.tsv")')"
 
 STEP07_OUT1="$(rpath 'file.path(dirs$dmp_exploratory_dir, "exploratory_model_registry.tsv")')"
 STEP07_OUT2="$(rpath 'file.path(dirs$dmp_exploratory_dir, "sessionInfo_exploratory.txt")')"
@@ -240,7 +253,7 @@ run_step "02_prepare_methylation_matrices" \
 
 run_step "03_run_pca_qc" \
   "03_run_pca_qc.R" \
-  "${STEP02B_OUT1}" "${STEP02B_OUT2}" "${STEP02B_OUT3}" "${STEP02B_OUT4}"
+  "${STEP02B_OUT1}" "${STEP02B_OUT2}" "${STEP02B_OUT3}" "${STEP02B_OUT4}" "${STEP02B_OUT5}" "${STEP02B_OUT6}" "${STEP02B_OUT7}" "${STEP02B_OUT8}"
 
 run_step "04_build_pbmc_reference" \
   "04_build_pbmc_reference.R" \
@@ -257,14 +270,15 @@ run_step "06_plot_pre_dmp_qc_reference_fractions" \
 run_step "07_run_dmp_main_models" \
   "07_run_dmp_main_models.R" \
   "${STEP05_OUT1}" "${STEP05_OUT2}" "${STEP05_OUT3}" "${STEP05_OUT4}" "${STEP05_OUT5}" "${STEP05_OUT6}" "${STEP05_OUT7}" "${STEP05_OUT8}" "${STEP05_OUT9}" "${STEP05_OUT10}" "${STEP05_OUT11}" \
-  "${STEP05_OUT12}" "${STEP05_OUT13}" "${STEP05_OUT14}" "${STEP05_OUT15}" "${STEP05_OUT16}" "${STEP05_OUT17}" "${STEP05_OUT18}" "${STEP05_OUT19}" "${STEP05_OUT20}" "${STEP05_OUT21}" "${STEP05_OUT22}" \
-  "${STEP05_CAND1}" "${STEP05_CAND2}" "${STEP05_CAND3}" "${STEP05_CAND4}" "${STEP05_CAND5}" "${STEP05_CAND6}" "${STEP05_CAND7}" "${STEP05_CAND8}"
+  "${STEP05_OUT12}" "${STEP05_OUT13}" "${STEP05_OUT14}" "${STEP05_OUT15}" "${STEP05_OUT16}" "${STEP05_OUT17}" "${STEP05_OUT18}" "${STEP05_OUT19}" "${STEP05_OUT20}" "${STEP05_OUT21}" "${STEP05_OUT22}" "${STEP05_OUT23}" "${STEP05_OUT24}" \
+  "${STEP05_OUT25}" "${STEP05_OUT26}" "${STEP05_OUT27}" "${STEP05_OUT28}" "${STEP05_OUT29}" "${STEP05_OUT30}" "${STEP05_OUT31}" "${STEP05_OUT32}" \
+  "${STEP05_CAND1}" "${STEP05_CAND2}" "${STEP05_CAND3}"
 
 run_step "08_plot_dmp_main_models" \
   "08_plot_dmp_main_models.R" \
   "${STEP06_OUT1}" "${STEP06_OUT2}" "${STEP06_OUT3}" "${STEP06_OUT4}" "${STEP06_OUT5}" "${STEP06_OUT6}" \
   "${STEP06_OUT7}" "${STEP06_OUT8}" "${STEP06_OUT9}" "${STEP06_OUT10}" "${STEP06_OUT11}" "${STEP06_OUT12}" "${STEP06_OUT13}" \
-  "${STEP06_OUT14}" "${STEP06_OUT15}" "${STEP06_OUT16}" "${STEP06_OUT17}" "${STEP06_OUT18}" "${STEP06_OUT19}" "${STEP06_OUT20}"
+  "${STEP06_OUT14}" "${STEP06_OUT15}" "${STEP06_OUT16}" "${STEP06_OUT17}" "${STEP06_OUT18}" "${STEP06_OUT19}" "${STEP06_OUT20}" "${STEP06_OUT21}" "${STEP06_OUT22}" "${STEP06_OUT23}" "${STEP06_OUT24}"
 
 run_step "09_run_dmp_exploratory_models" \
   "09_run_dmp_exploratory_models.R" \

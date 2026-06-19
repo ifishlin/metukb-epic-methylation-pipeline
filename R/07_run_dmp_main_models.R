@@ -29,7 +29,7 @@ source(file.path(script_dir, "lib", "utils_model_generation.R"))
 ## Extended version:
 ##   1. build derived phenotype features for age, WBC, and pathogen grouping
 ##   2. generate and run candidate main models for the group effect from config
-##   3. keep the original numeric-age main model as the baseline alias
+##   3. keep the configured clean baseline model as the baseline alias
 ##   4. temporarily disable the previous sensitivity-model block
 ##   5. save generated candidate-model outputs and comparison tables
 ##   6. add downstream interpretation outputs for the baseline main model:
@@ -54,6 +54,7 @@ params <- list(
   analysis_config_file = file.path(project_root, "config", "analysis_config.yml"),
 
   main_outdir        = dirs$dmp_main_dir,
+  methylation_dir    = dirs$methylation_dir,
 
   pheno_sample_col = "sample_id",
   group_col        = "group",
@@ -235,6 +236,71 @@ make_group_count_table <- function(group, feature) {
   tab <- tab[, c("group", setdiff(colnames(tab), "group")), drop = FALSE]
   rownames(tab) <- NULL
   tab
+}
+
+cramers_v <- function(group, feature) {
+  tab <- table(group, feature, useNA = "no")
+  if (length(dim(tab)) != 2L || any(dim(tab) < 2L)) return(NA_real_)
+  chi <- suppressWarnings(chisq.test(tab, correct = FALSE))
+  n <- sum(tab)
+  k <- min(nrow(tab), ncol(tab))
+  if (n == 0 || k <= 1) return(NA_real_)
+  sqrt(as.numeric(chi$statistic) / (n * (k - 1)))
+}
+
+max_group_level_skew <- function(group, feature) {
+  tab <- table(group, feature, useNA = "no")
+  if (length(dim(tab)) != 2L || any(dim(tab) < 2L)) return(NA_real_)
+  props <- prop.table(tab, margin = 2)
+  max(props, na.rm = TRUE)
+}
+
+min_group_level_count <- function(group, feature) {
+  tab <- table(group, feature, useNA = "no")
+  if (length(dim(tab)) != 2L || any(dim(tab) < 2L)) return(NA_integer_)
+  min(tab)
+}
+
+imbalance_concern <- function(p_value, min_cell, max_skew) {
+  if ((!is.na(p_value) && p_value < 0.05) &&
+      ((!is.na(max_skew) && max_skew >= 0.85) || (!is.na(min_cell) && min_cell <= 3L))) {
+    return("high")
+  }
+  if ((!is.na(p_value) && p_value < 0.10) ||
+      (!is.na(max_skew) && max_skew >= 0.80) ||
+      (!is.na(min_cell) && min_cell <= 2L)) {
+    return("moderate")
+  }
+  "low"
+}
+
+safe_condition_number <- function(mm) {
+  if (ncol(mm) < 2L) return(NA_real_)
+  kappa(mm, exact = TRUE)
+}
+
+safe_vif_table <- function(mm, model_name) {
+  if ("(Intercept)" %in% colnames(mm)) {
+    mm <- mm[, setdiff(colnames(mm), "(Intercept)"), drop = FALSE]
+  }
+  if (ncol(mm) < 2L) {
+    return(data.frame(model = model_name, term = colnames(mm), vif = NA_real_, stringsAsFactors = FALSE))
+  }
+  rows <- lapply(colnames(mm), function(term) {
+    y <- mm[, term]
+    x <- mm[, setdiff(colnames(mm), term), drop = FALSE]
+    fit <- tryCatch(lm.fit(cbind(1, x), y), error = function(e) NULL)
+    if (is.null(fit)) {
+      vif <- NA_real_
+    } else {
+      rss <- sum(fit$residuals^2)
+      tss <- sum((y - mean(y))^2)
+      r2 <- ifelse(tss == 0, NA_real_, 1 - rss / tss)
+      vif <- ifelse(is.na(r2) || r2 >= 1, Inf, 1 / (1 - r2))
+    }
+    data.frame(model = model_name, term = term, vif = vif, stringsAsFactors = FALSE)
+  })
+  do.call(rbind, rows)
 }
 
 write_tsv <- function(x, file, row.names = FALSE, col.names = TRUE) {
@@ -785,8 +851,7 @@ pheno$prosthetic_valve <- factor(pheno[[params$prosthetic_col]],
 pheno$wbc <- suppressWarnings(as.numeric(pheno[[params$wbc_col]]))
 pheno$log_wbc <- ifelse(is.finite(pheno$wbc) & pheno$wbc > 0, log(pheno$wbc), NA_real_)
 
-## Derived phenotype features for candidate main models.
-## The original numeric-age model is still kept as the baseline candidate.
+## Derived phenotype features for clean candidate main models and QC summaries.
 pheno$age_cat_70_80 <- ifelse(
   is.na(pheno$age_op),
   NA_character_,
@@ -840,6 +905,27 @@ pheno$pathogen_merged_group <- factor(
   levels = c("none_or_not_recorded", "non_staphylococcus_related", "staphylococcus_related")
 )
 
+pheno$bacteria_aggressive_group <- ifelse(
+  pheno$streptococcus_flag == 1L | pheno$s_aureus_flag == 1L | pheno$enterococcus_flag == 1L,
+  "aggressive",
+  "none_or_mild"
+)
+pheno$bacteria_aggressive_group <- factor(
+  pheno$bacteria_aggressive_group,
+  levels = c("none_or_mild", "aggressive")
+)
+
+pheno$bacteria_any_group <- ifelse(
+  pheno$streptococcus_flag == 1L | pheno$s_aureus_flag == 1L |
+    pheno$coagulase_neg_staph_flag == 1L | pheno$enterococcus_flag == 1L,
+  "any_bacteria",
+  "no_bacteria"
+)
+pheno$bacteria_any_group <- factor(
+  pheno$bacteria_any_group,
+  levels = c("no_bacteria", "any_bacteria")
+)
+
 for (cc in params$fraction_cols) {
   fractions[[cc]] <- suppressWarnings(as.numeric(fractions[[cc]]))
 }
@@ -852,6 +938,7 @@ analysis_df <- cbind(
 required_for_models <- c(
   "group", "sex", "age_op",
   "age_cat_70_80", "wbc_cat_10", "staphylococcus_related", "pathogen_merged_group",
+  "bacteria_aggressive_group", "bacteria_any_group",
   params$fraction_cols
 )
 
@@ -914,7 +1001,8 @@ write_tsv(covariate_long_binary, file.path(main_dirs$tables, "covariate_long_bin
 covariate_long_categorical <- do.call(
   rbind,
   lapply(c("sex", "prosthetic_valve", "age_cat_70_80", "wbc_cat_10",
-           "staphylococcus_related", "pathogen_merged_group"), function(cc) {
+           "staphylococcus_related", "pathogen_merged_group",
+           "bacteria_aggressive_group", "bacteria_any_group"), function(cc) {
     data.frame(
       sample_id = analysis_df[[params$pheno_sample_col]],
       group = analysis_df$group,
@@ -930,7 +1018,8 @@ pathogen_flags_by_sample <- analysis_df[, c(
   params$pheno_sample_col, "group",
   "streptococcus_flag", "s_aureus_flag", "coagulase_neg_staph_flag", "enterococcus_flag",
   "staphylococcus_related", "non_staphylococcus_related",
-  "pathogen_n_positive", "pathogen_multi_positive", "pathogen_merged_group"
+  "pathogen_n_positive", "pathogen_multi_positive", "pathogen_merged_group",
+  "bacteria_aggressive_group", "bacteria_any_group"
 ), drop = FALSE]
 write_tsv(pathogen_flags_by_sample, file.path(main_dirs$tables, "pathogen_flags_by_sample.tsv"))
 
@@ -951,7 +1040,8 @@ write_tsv(covariate_tests, file.path(main_dirs$tables, "group_vs_covariate_tests
 categorical_tests <- do.call(
   rbind,
   lapply(c("sex", "prosthetic_valve", "age_cat_70_80", "wbc_cat_10",
-           "staphylococcus_related", "pathogen_merged_group"), function(cc) {
+           "staphylococcus_related", "pathogen_merged_group",
+           "bacteria_aggressive_group", "bacteria_any_group"), function(cc) {
     data.frame(
       variable = cc,
       test = "fisher_exact",
@@ -980,6 +1070,12 @@ write_tsv(staphylococcus_tab, file.path(main_dirs$tables, "group_by_staphylococc
 pathogen_merged_tab <- make_group_count_table(analysis_df$group, analysis_df$pathogen_merged_group)
 write_tsv(pathogen_merged_tab, file.path(main_dirs$tables, "group_by_pathogen_merged_group_counts.tsv"))
 
+bacteria_aggressive_tab <- make_group_count_table(analysis_df$group, analysis_df$bacteria_aggressive_group)
+write_tsv(bacteria_aggressive_tab, file.path(main_dirs$tables, "group_by_bacteria_aggressive_group_counts.tsv"))
+
+bacteria_any_tab <- make_group_count_table(analysis_df$group, analysis_df$bacteria_any_group)
+write_tsv(bacteria_any_tab, file.path(main_dirs$tables, "group_by_bacteria_any_group_counts.tsv"))
+
 original_pathogen_long <- do.call(
   rbind,
   lapply(c("streptococcus", "s_aureus", "coagulase_neg_staph", "enterococcus"), function(pathogen_name) {
@@ -1004,16 +1100,20 @@ names(original_pathogen_counts)[names(original_pathogen_counts) == "positive"] <
 write_tsv(original_pathogen_counts, file.path(main_dirs$tables, "group_by_original_pathogen_positive_counts.tsv"))
 
 pathogen_category_summary <- data.frame(
-  category = c("staphylococcus_related", "non_staphylococcus_related", "none_or_not_recorded", "multi_positive_pathogen_flags"),
+  category = c("staphylococcus_related", "non_staphylococcus_related", "bacteria_aggressive_group", "bacteria_any_group", "none_or_not_recorded", "multi_positive_pathogen_flags"),
   definition = c(
     "s_aureus == 1 or coagulase_neg_staph == 1",
     "streptococcus == 1 or enterococcus == 1, only used as merged category when no staphylococcus-related flag is present",
+    "aggressive if streptococcus == 1, s_aureus == 1, or enterococcus == 1; otherwise none_or_mild, including coagulase-negative staph only",
+    "any_bacteria if any of streptococcus, s_aureus, coagulase_neg_staph, or enterococcus is positive; otherwise no_bacteria",
     "none of streptococcus, s_aureus, coagulase_neg_staph, enterococcus is positive",
     "more than one of the four pathogen flags is positive"
   ),
   n = c(
     sum(analysis_df$staphylococcus_related == "yes", na.rm = TRUE),
     sum(analysis_df$non_staphylococcus_related == "yes", na.rm = TRUE),
+    sum(analysis_df$bacteria_aggressive_group == "aggressive", na.rm = TRUE),
+    sum(analysis_df$bacteria_any_group == "any_bacteria", na.rm = TRUE),
     sum(analysis_df$pathogen_merged_group == "none_or_not_recorded", na.rm = TRUE),
     sum(analysis_df$pathogen_multi_positive, na.rm = TRUE)
   ),
@@ -1022,18 +1122,23 @@ pathogen_category_summary <- data.frame(
 write_tsv(pathogen_category_summary, file.path(main_dirs$tables, "pathogen_category_summary.tsv"))
 
 derived_feature_definitions <- data.frame(
-  feature = c("age_cat_70_80", "wbc_cat_10", "staphylococcus_related", "pathogen_merged_group"),
+  feature = c("age_cat_70_80", "wbc_cat_10", "staphylococcus_related", "pathogen_merged_group",
+              "bacteria_aggressive_group", "bacteria_any_group"),
   definition = c(
     "age_op categorized as <70, 70-80, >80",
     "wbc categorized as <10 and >=10",
     "yes if s_aureus == 1 or coagulase_neg_staph == 1",
-    "single pathogen category with staphylococcus priority: staphylococcus_related, else non_staphylococcus_related if streptococcus or enterococcus is present, else none_or_not_recorded"
+    "single pathogen category with staphylococcus priority: staphylococcus_related, else non_staphylococcus_related if streptococcus or enterococcus is present, else none_or_not_recorded",
+    "aggressive if streptococcus == 1, s_aureus == 1, or enterococcus == 1; otherwise none_or_mild",
+    "any_bacteria if any of streptococcus, s_aureus, coagulase_neg_staph, or enterococcus is positive; otherwise no_bacteria"
   ),
   model_role = c(
     "candidate main covariate replacing numeric age_op",
     "candidate main covariate added alongside categorical age",
     "candidate main covariate added alongside categorical age",
-    "candidate main covariate added alongside categorical age"
+    "candidate main covariate added alongside categorical age",
+    "Andreas-style candidate main covariate: aggressive bacteria versus no/mild bacteria",
+    "Andreas-style candidate main covariate: any bacteria versus no bacteria"
   ),
   stringsAsFactors = FALSE
 )
@@ -1077,6 +1182,130 @@ write_tsv(candidate_model_registry, file.path(main_dirs$tables, "generated_main_
 main_model_registry <- candidate_model_registry
 write_tsv(main_model_registry, file.path(main_dirs$tables, "main_model_registry.tsv"))
 
+categorical_balance_summary <- do.call(
+  rbind,
+  lapply(c("sex", "age_cat_70_80", "wbc_cat_10", "staphylococcus_related",
+           "pathogen_merged_group", "bacteria_aggressive_group", "bacteria_any_group"), function(cc) {
+    p_value <- categorical_tests$p_value[match(cc, categorical_tests$variable)]
+    min_cell <- min_group_level_count(analysis_df$group, analysis_df[[cc]])
+    max_skew <- max_group_level_skew(analysis_df$group, analysis_df[[cc]])
+    affected <- candidate_model_registry_run$model_name[
+      grepl(cc, candidate_model_registry_run$covariates, fixed = TRUE)
+    ]
+    data.frame(
+      variable = cc,
+      test = "fisher_exact",
+      p_value = p_value,
+      cramers_v = cramers_v(analysis_df$group, analysis_df[[cc]]),
+      min_group_level_count = min_cell,
+      max_single_group_fraction_within_level = max_skew,
+      imbalance_concern = imbalance_concern(p_value, min_cell, max_skew),
+      affected_clean_main_models = paste(affected, collapse = ";"),
+      stringsAsFactors = FALSE
+    )
+  })
+)
+write_tsv(categorical_balance_summary, file.path(main_dirs$tables, "covariate_imbalance_summary_categorical.tsv"))
+
+numeric_balance_summary <- do.call(
+  rbind,
+  lapply(c("age_op", "wbc", "log_wbc", params$fraction_cols), function(cc) {
+    med <- tapply(analysis_df[[cc]], analysis_df$group, median, na.rm = TRUE)
+    p_value <- covariate_tests$p_value[match(cc, covariate_tests$variable)]
+    data.frame(
+      variable = cc,
+      test = "wilcox",
+      p_value = p_value,
+      median_other = unname(med["other"]),
+      median_endo = unname(med["endo"]),
+      absolute_median_difference = abs(unname(med["endo"]) - unname(med["other"])),
+      imbalance_concern = ifelse(!is.na(p_value) && p_value < 0.05, "moderate", "low"),
+      stringsAsFactors = FALSE
+    )
+  })
+)
+write_tsv(numeric_balance_summary, file.path(main_dirs$tables, "covariate_imbalance_summary_numeric.tsv"))
+
+numeric_for_corr <- c("age_op", "wbc", "log_wbc", params$fraction_cols)
+numeric_for_corr <- numeric_for_corr[numeric_for_corr %in% colnames(analysis_df)]
+covariate_corr <- round(cor(analysis_df[, numeric_for_corr, drop = FALSE],
+                            method = "spearman", use = "pairwise.complete.obs"), 3)
+write_tsv(covariate_corr, file.path(main_dirs$tables, "covariate_spearman_correlation_matrix.tsv"),
+          row.names = TRUE, col.names = NA)
+
+wbc_cat_fraction_summary <- do.call(
+  rbind,
+  lapply(params$fraction_cols, function(cc) {
+    med <- tapply(analysis_df[[cc]], analysis_df$wbc_cat_10, median, na.rm = TRUE)
+    p_value <- safe_wilcox_p(analysis_df[[cc]] ~ analysis_df$wbc_cat_10)
+    data.frame(
+      variable = cc,
+      comparison = "wbc_cat_10",
+      p_value = p_value,
+      median_wbc_lt10 = unname(med["<10"]),
+      median_wbc_ge10 = unname(med[">=10"]),
+      stringsAsFactors = FALSE
+    )
+  })
+)
+write_tsv(wbc_cat_fraction_summary, file.path(main_dirs$tables, "wbc_category_vs_fraction_summary.tsv"))
+
+model_collinearity_rows <- list()
+vif_rows <- list()
+for (i in seq_len(nrow(candidate_model_registry_run))) {
+  model_name <- candidate_model_registry_run$model_name[[i]]
+  formula_obj <- as.formula(candidate_model_registry_run$formula[[i]])
+  terms <- all.vars(formula_obj)
+  complete <- complete.cases(analysis_df[, terms, drop = FALSE])
+  mm <- model.matrix(formula_obj, data = analysis_df[complete, , drop = FALSE])
+  vif_df <- safe_vif_table(mm, model_name)
+  vif_rows[[length(vif_rows) + 1L]] <- vif_df
+  model_collinearity_rows[[length(model_collinearity_rows) + 1L]] <- data.frame(
+    model = model_name,
+    n_samples = sum(complete),
+    design_rank = qr(mm)$rank,
+    design_ncol = ncol(mm),
+    condition_number = safe_condition_number(mm),
+    max_vif = suppressWarnings(max(vif_df$vif[is.finite(vif_df$vif)], na.rm = TRUE)),
+    terms_vif_gt5 = paste(vif_df$term[is.finite(vif_df$vif) & vif_df$vif > 5], collapse = ";"),
+    stringsAsFactors = FALSE
+  )
+}
+model_collinearity_summary <- do.call(rbind, model_collinearity_rows)
+model_collinearity_summary$max_vif[!is.finite(model_collinearity_summary$max_vif)] <- NA_real_
+design_vif_by_model <- do.call(rbind, vif_rows)
+write_tsv(model_collinearity_summary, file.path(main_dirs$tables, "model_collinearity_summary.tsv"))
+write_tsv(design_vif_by_model, file.path(main_dirs$tables, "design_vif_by_model.tsv"))
+
+preprocessing_summary_file <- file.path(params$methylation_dir, "preprocessing_summary.tsv")
+beta_rds_file <- file.path(params$methylation_dir, "beta_mat_filtered_pid.rds")
+probe_qc_summary <- data.frame(
+  metric = c("m_value_na_count", "beta_na_count", "sex_chr_probe_count", "chrX_probe_count", "chrY_probe_count"),
+  value = c(sum(is.na(m_mat)), NA_real_, NA_real_, NA_real_, NA_real_),
+  source_file = c(params$mval_rds, beta_rds_file, "EPICv2 annotation", "EPICv2 annotation", "EPICv2 annotation"),
+  stringsAsFactors = FALSE
+)
+if (file.exists(beta_rds_file)) {
+  beta_mat_qc <- readRDS(beta_rds_file)
+  probe_qc_summary$value[probe_qc_summary$metric == "beta_na_count"] <- sum(is.na(beta_mat_qc))
+}
+if (requireNamespace("IlluminaHumanMethylationEPICv2anno.20a1.hg38", quietly = TRUE)) {
+  suppressPackageStartupMessages(library(IlluminaHumanMethylationEPICv2anno.20a1.hg38))
+  ann <- minfi::getAnnotation(IlluminaHumanMethylationEPICv2anno.20a1.hg38)
+  ann <- ann[rownames(m_mat), , drop = FALSE]
+  chr_x <- sum(ann$chr == "chrX", na.rm = TRUE)
+  chr_y <- sum(ann$chr == "chrY", na.rm = TRUE)
+  probe_qc_summary$value[probe_qc_summary$metric == "sex_chr_probe_count"] <- chr_x + chr_y
+  probe_qc_summary$value[probe_qc_summary$metric == "chrX_probe_count"] <- chr_x
+  probe_qc_summary$value[probe_qc_summary$metric == "chrY_probe_count"] <- chr_y
+}
+if (file.exists(preprocessing_summary_file)) {
+  preprocessing_summary <- read_table_auto(preprocessing_summary_file)
+  preprocessing_summary$source_file <- preprocessing_summary_file
+  write_tsv(preprocessing_summary, file.path(main_dirs$tables, "probe_cpg_preprocessing_summary.tsv"))
+}
+write_tsv(probe_qc_summary, file.path(main_dirs$tables, "probe_cpg_final_matrix_qc_summary.tsv"))
+
 candidate_main_models <- setNames(
   lapply(candidate_model_registry_run$formula, function(x) as.formula(x)),
   candidate_model_registry_run$model_name
@@ -1090,7 +1319,7 @@ if (is.na(baseline_model_name)) {
 }
 
 ## =========================
-## 8. Run seven candidate main models
+## 8. Run candidate main models
 ## =========================
 cat("Running candidate main models...\n")
 candidate_result_list <- lapply(names(candidate_main_models), function(model_name) {
@@ -1130,7 +1359,7 @@ write_tsv(data.frame(cpg_id = top_alias_ids),
 ## =========================
 ## 8b. Run downstream interpretation for the baseline main model
 ## =========================
-cat("Running downstream interpretation for the baseline numeric-age main model...\n")
+cat("Running downstream interpretation for the clean baseline main model...\n")
 downstream_status <- run_main_downstream(
   main_result = baseline_result,
   analysis_df = analysis_df,
@@ -1197,6 +1426,8 @@ plot_manifest <- data.frame(
     file.path("tables", "group_by_wbc_cat_10_counts.tsv"),
     file.path("tables", "group_by_staphylococcus_related_counts.tsv"),
     file.path("tables", "group_by_pathogen_merged_group_counts.tsv"),
+    file.path("tables", "group_by_bacteria_aggressive_group_counts.tsv"),
+    file.path("tables", "group_by_bacteria_any_group_counts.tsv"),
     file.path("tables", "derived_feature_definitions.tsv"),
     file.path("tables", "candidate_main_model_registry.tsv"),
     file.path("tables", "pathogen_flags_by_sample.tsv"),
@@ -1204,6 +1435,14 @@ plot_manifest <- data.frame(
     file.path("tables", "group_by_original_pathogen_positive_counts.tsv"),
     file.path("tables", "pathogen_category_summary.tsv"),
     file.path("tables", "fraction_correlation_matrix.tsv"),
+    file.path("tables", "covariate_imbalance_summary_categorical.tsv"),
+    file.path("tables", "covariate_imbalance_summary_numeric.tsv"),
+    file.path("tables", "covariate_spearman_correlation_matrix.tsv"),
+    file.path("tables", "wbc_category_vs_fraction_summary.tsv"),
+    file.path("tables", "model_collinearity_summary.tsv"),
+    file.path("tables", "design_vif_by_model.tsv"),
+    file.path("tables", "probe_cpg_preprocessing_summary.tsv"),
+    file.path("tables", "probe_cpg_final_matrix_qc_summary.tsv"),
     "DMP_main.tsv",
     "DMP_main_summary.tsv",
     file.path("candidate_models", "comparison", "DMP_candidate_main_comparison_full.tsv"),
@@ -1236,15 +1475,25 @@ plot_manifest <- data.frame(
     "WBC category composition plot",
     "staphylococcus-related composition plot",
     "merged pathogen group composition plot",
+    "aggressive bacteria composition plot",
+    "any bacteria composition plot",
     "derived feature definitions",
-    "seven candidate main model definitions",
+    "candidate main model definitions",
     "pathogen flags and merged categories by sample",
     "original pathogen flags in long format",
     "original pathogen positive counts by group",
     "pathogen category summary",
     "fraction correlation heatmap",
-    "baseline numeric-age main DMP table alias",
-    "baseline numeric-age main summary alias",
+    "categorical covariate imbalance summary",
+    "numeric covariate imbalance summary",
+    "numeric covariate collinearity correlation matrix",
+    "WBC category versus PBMC fraction summary",
+    "clean main model collinearity summary",
+    "clean main model VIF diagnostics",
+    "probe/CpG preprocessing count summary",
+    "final matrix missingness and sex chromosome probe summary",
+    "clean baseline main DMP table alias",
+    "clean baseline main summary alias",
     "full per-CpG comparison across candidate main models",
     "candidate main model pairwise comparison against baseline",
     "candidate main model summary in long format",

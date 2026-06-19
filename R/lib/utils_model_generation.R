@@ -184,11 +184,13 @@ generate_main_model_registry <- function(cfg) {
 
   for (block in gen$blocks) {
     families <- unlist(block$include_families, use.names = FALSE)
+    fixed_features <- unlist(block$fixed_features, use.names = FALSE)
     choices <- lapply(families, function(fam) family_features(cfg, fam, policies[[fam]]))
     names(choices) <- families
     choices <- choices[lengths(choices) > 0]
 
-    for (selected in expand_grid_list(choices)) {
+    for (selected_dynamic in expand_grid_list(choices)) {
+      selected <- unique(c(fixed_features, selected_dynamic))
       fraction_covariates <- if (isTRUE(gen$include_fraction_covariates)) {
         unlist(cfg$fractions$covariates, use.names = FALSE)
       } else {
